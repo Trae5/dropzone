@@ -11,6 +11,7 @@ import { RepoError, summaryOf } from './career_repo.js';
 import { validateAll, buildPlayer, normalizeNickname, STEPS } from '../engine/creation.js';
 import { newCareerState, advanceDay, playDecision, register, unregister, refreshStatuses } from '../engine/career.js';
 import { hashSeed } from '../sim/rng.js';
+import { migrateState, setPlan, isLegacyAttrs, migrateAttrs } from '../engine/life.js';
 
 export class ServiceError extends Error {
   constructor(status, code, message) { super(message || code); this.status = status; this.code = code; }
@@ -18,7 +19,7 @@ export class ServiceError extends Error {
 const bad = (msg) => new ServiceError(400, 'INVALID', msg);
 const CREATION_RE = /^[A-Za-z0-9_-]{8,64}$/;
 const MAX_DRAFT_JSON = 700 * 1024; // the portrait data URL is the only big part (limit 560 KB)
-const MAX_DAYS = 28;
+const MAX_DAYS = 30; // advance a day, a week (7) or a month (30)
 
 export function newCreationId(rand = Math.random) {
   let s = 'cr_'; for (let i = 0; i < 20; i++) s += 'abcdefghijklmnopqrstuvwxyz0123456789'[Math.floor(rand() * 36)];
@@ -37,7 +38,9 @@ export function createCareerService({ repo, now = () => new Date().toISOString()
     if (!ownerId) throw new ServiceError(401, 'AUTH', 'Sign in first');
     const rec = await repo.getCareer(ownerId, String(id || ''));
     if (!rec) throw new ServiceError(404, 'NOT_FOUND', 'Career not found');
-    return rec;
+    // v1 saves are upgraded in memory (idempotent) and written back on the next save; nothing is reset.
+    const st = migrateState(rec.state);
+    return st === rec.state ? rec : { ...rec, state: st };
   }
   async function save(rec, state, expectVersion) {
     if (expectVersion != null && Number(expectVersion) !== rec.version) throw new ServiceError(409, 'STALE', 'This career changed in another tab. Reload it and try again.');
@@ -55,7 +58,11 @@ export function createCareerService({ repo, now = () => new Date().toISOString()
     async getCareer(ownerId, id) { return view(await load(ownerId, id)); },
 
     // ---- wizard draft (one per owner) ----
-    async getDraft(ownerId) { return ownerId ? repo.getDraft(ownerId) : null; },
+    async getDraft(ownerId) {
+      const d = ownerId ? await repo.getDraft(ownerId) : null;
+      if (d && d.data && isLegacyAttrs(d.data.attributes)) return { ...d, data: { ...d.data, attributes: migrateAttrs(d.data.attributes) } };
+      return d;
+    },
     async saveDraft(ownerId, body) {
       if (!ownerId) throw new ServiceError(401, 'AUTH', 'Sign in first');
       const { creationId, step = 0, data } = body || {};
@@ -115,10 +122,18 @@ export function createCareerService({ repo, now = () => new Date().toISOString()
     // ---- play ----
     async advance(ownerId, id, body = {}) {
       const rec = await load(ownerId, id);
+      let s = rec.state;
+      // weekly focus / training partner ride on the same route: { plan: { focus?, partner? }, planOnly? }
+      if (body.plan && typeof body.plan === 'object') {
+        const pr = setPlan(s, body.plan);
+        if (pr.error) throw bad(pr.error);
+        s = pr.state;
+        if (body.planOnly) return view(await save(rec, s, body.version), { reports: [], pending: null });
+      }
       const days = Math.max(1, Math.min(MAX_DAYS, Math.floor(Number(body.days) || 1)));
-      let s = rec.state; const reports = []; let pending = null; let error = null;
+      const reports = []; let pending = null; let error = null;
       for (let i = 0; i < days; i++) {
-        const r = advanceDay(s, { activity: body.activity, sessionId: body.sessionId, interactive: !!body.interactive });
+        const r = advanceDay(s, { activity: body.activity, sessionId: body.sessionId, hours: Number(body.hours) || undefined, interactive: !!body.interactive });
         if (r.error) { error = r.error; break; }
         s = r.state;
         if (r.report) { reports.push(r.report); if (repo.logDay) await repo.logDay(rec.id, r.report.season || s.season, r.report.day, r.report.activity, r.report).catch(() => {}); }
