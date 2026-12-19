@@ -8,6 +8,7 @@ import { NAV, resolve } from './router.js';
 import { setPortraitIndex } from './components/portrait.js';
 import { normalizePortraits } from './data/schema.js';
 import { applySettings } from './pages/settings.js';
+import { HomePage } from './pages/home.js';
 
 export async function start({ root = document.getElementById('app'), devFixture = null, inlineData, inlinePortraits, inlineEras } = {}) {
   const api = CONFIG.ADAPTER === 'local' ? new LocalAdapter({ devFixture, inlineData, inlinePortraits, inlineEras }) : createApi();
@@ -50,8 +51,10 @@ export async function start({ root = document.getElementById('app'), devFixture 
     const my = ++seq;
     const r = resolve(location.hash);
     for (const [href, a] of links) a.toggleAttribute('aria-current', false);
-    if (!r) { title.textContent = 'Not found'; clear(content); append(content, [h('div.page', EmptyState({ title: 'That page doesn’t exist', action: LinkButton('Go home', '#/') }))]); return; }
+    if (!r) { shell.classList.remove('home-mode'); title.textContent = 'Not found'; clear(content); append(content, [h('div.page', EmptyState({ title: 'That page doesn’t exist', action: LinkButton('Go home', '#/') }))]); return; }
     const a = links.get(r.nav); if (a) a.setAttribute('aria-current', 'page');
+    // Home is Ricky's full-bleed menu design with its own top bar + footer; the sidebar shell steps aside there.
+    shell.classList.toggle('home-mode', r.page === HomePage); shell.classList.remove('drawer-open');
     title.textContent = r.title; document.title = `${r.title} · DropZone`;
     clear(content); content.appendChild(Skeleton({ lines: 3, cards: 4 }));
     try {

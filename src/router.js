@@ -17,15 +17,10 @@ import { PlayPage } from './pages/play.js';
 import { CompetitivePage } from './pages/competitive.js';
 import { StorePage } from './pages/store.js';
 import { AccountPage } from './pages/account.js';
+import { NAV_ITEMS } from './nav.js';
 
-// P1 nav: five hubs. Every older page keeps its URL; each hub links to the pages it groups (test/p1.mjs checks).
-export const NAV = [
-  { href: '#/', label: 'Home', icon: 'home' },
-  { href: '#/play', label: 'Play', icon: 'play' },
-  { href: '#/competitive', label: 'Competitive', icon: 'competitive' },
-  { href: '#/store', label: 'Store', icon: 'store' },
-  { href: '#/account', label: 'Account', icon: 'account' },
-];
+// Nav: Home, Career (added with the P2 Home design), then the four P1 hubs. Every older page keeps its URL.
+export const NAV = NAV_ITEMS;
 // The pre-P1 sidebar links. Kept so tests can prove each one still resolves and is linked from a hub.
 export const LEGACY_NAV = ['#/', '#/career', '#/draft', '#/manager', '#/tournaments', '#/players', '#/leaderboards', '#/credits', '#/profile', '#/settings', '#/privacy'];
 
@@ -35,9 +30,9 @@ export const ROUTES = [
   { re: /^\/competitive(?:\/(calendar|results|players|teams|rankings|h2h|news))?\/?$/, page: CompetitivePage, title: 'Competitive', nav: '#/competitive' },
   { re: /^\/store\/?$/, page: StorePage, title: 'Store', nav: '#/store' },
   { re: /^\/account\/?$/, page: AccountPage, title: 'Account', nav: '#/account' },
-  { re: /^\/career\/?$/, page: CareerPage, title: 'Career Mode', nav: '#/play' },
-  { re: /^\/career\/new\/?$/, page: CareerWizardPage, title: 'New career', nav: '#/play' },
-  { re: /^\/career\/([A-Za-z0-9_-]+)(?:\/(training|calendar|stats|history))?\/?$/, page: CareerHubPage, title: 'Career Hub', nav: '#/play' },
+  { re: /^\/career\/?$/, page: CareerPage, title: 'Career Mode', nav: '#/career' },
+  { re: /^\/career\/new\/?$/, page: CareerWizardPage, title: 'New career', nav: '#/career' },
+  { re: /^\/career\/([A-Za-z0-9_-]+)(?:\/(training|calendar|stats|history))?\/?$/, page: CareerHubPage, title: 'Career Hub', nav: '#/career' },
   { re: /^\/draft\/?$/, page: DraftPage, title: 'Draft Mode', nav: '#/play' },
   { re: /^\/manager\/?$/, page: ManagerPage, title: 'Manager Mode', nav: '#/play' },
   { re: /^\/tournaments\/?$/, page: TournamentsPage, title: 'Tournaments', nav: '#/play' },
