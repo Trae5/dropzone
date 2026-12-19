@@ -2,9 +2,9 @@
 export const CONFIG = {
   // Real player data (researched, sourced). Path is relative to site/index.html.
   // When the site is served from /workspace/dropzone, ../data/players_real.json resolves to dropzone/data/.
-  REAL_DATA_URL: 'data/players_real.json',
-  ERAS_URL: 'data/eras.json', // sourced era rules (regions, scoring); missing -> built-in rules
-  PORTRAITS_URL: 'data/portraits.json', // licensed portraits only, separate from player records
+  REAL_DATA_URL: '../data/players_real.json',
+  ERAS_URL: '../data/eras.json', // sourced era rules (regions, scoring); missing -> built-in rules
+  PORTRAITS_URL: '../data/portraits.json', // licensed portraits only, separate from player records
   // Which adapter the app uses: 'local' (works now) or 'remote' (phase 3, needs the Worker in /server deployed).
   ADAPTER: 'local',
   // RemoteAdapter base URL. Unused until the backend is deployed. Nothing is deployed in phase 1.
