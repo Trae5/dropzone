@@ -16,7 +16,7 @@ export const STAGES = [
 ];
 export const DECISIONS = {
   landing: { prompt: 'Where do you land?', options: {
-    hot: { label: 'Contested POI', hint: 'Best loot, early fight. Mechanics and aggression decide it.' },
+    hot: { label: 'Contested POI', hint: 'Best loot, early fight. Aim and mobility decide it.' },
     split: { label: 'Shared POI, split side', hint: 'Decent loot, some risk.' },
     quiet: { label: 'Quiet edge spot', hint: 'Safe, weaker loot.' } } },
   rotation: { prompt: 'How do you rotate?', options: {
@@ -27,9 +27,9 @@ export const DECISIONS = {
     fight: { label: 'Tag teams for surge', hint: 'More elims, more exposure.' },
     safe: { label: 'Stay hidden', hint: 'Fewer elims, you may get surged.' } } },
   endgame: { prompt: 'Final circles. Your plan?', options: {
-    height: { label: 'Hold height', hint: 'Mechanics and clutch.' },
-    low: { label: 'Play low ground', hint: 'Game sense and consistency.' },
-    fight: { label: 'Force fights', hint: 'Aggression; big elims or an early exit.' } } },
+    height: { label: 'Hold height', hint: 'Aim and clutch.' },
+    low: { label: 'Play low ground', hint: 'Survival and consistency.' },
+    fight: { label: 'Force fights', hint: 'Mobility; big elims or an early exit.' } } },
 };
 // The option a quick sim picks for each playstyle.
 const AUTO = {
@@ -47,7 +47,10 @@ const STORM = [3, 5, 7, 9, 11, 13, 15, 17, 18.5, 20, 21.5, 23];
 
 // Effective OVR for a career player on match day: form, readiness and fatigue move it a little.
 export function effectiveOVR(p) {
-  const base = p.currentSkill + (p.form || 0) * 0.4 + (p.readiness || 0) * 0.25 - (p.fatigue || 0) * 0.05 - (p.energy < 30 ? 2 : 0);
+  // Endurance softens the fatigue hit (END 50 = neutral); morale is a small +/-1 swing (50 = neutral).
+  const end = (p.attributes && Number(p.attributes.end)) || 50; const morale = p.morale == null ? 50 : p.morale;
+  const base = p.currentSkill + (p.form || 0) * 0.4 + (p.readiness || 0) * 0.25 - (p.fatigue || 0) * 0.05 * (1.25 - end / 200)
+    - (p.energy < 30 ? 2 : 0) + (morale - 50) * 0.02;
   return Math.round(Math.max(1, Math.min(99, base + ((p.gear && p.gear.ovrBonus) || 0))) * 10) / 10;
 }
 
@@ -55,24 +58,24 @@ export function effectiveOVR(p) {
 function effect(kind, opt, a, u) {
   const z = (x) => (x - 76) / 15; // pivot = the calibrated field average
   if (kind === 'landing') {
-    if (opt === 'hot') { const contest = u[0] < 0.6; const win = u[1] < sig(z(a.mechanics * 0.6 + a.aggression * 0.4) * 1.4);
+    if (opt === 'hot') { const contest = u[0] < 0.6; const win = u[1] < sig(z(a.aim * 0.6 + a.mob * 0.4) * 1.4);
       return contest ? (win ? { d: 0.45, elim: 2, hp: 45, text: 'won the fight for the POI and looted up' } : { d: -1.1, elim: 0, hp: 85, text: 'lost the early fight for the POI' }) : { d: 0.3, elim: 0, hp: 10, text: 'got the POI uncontested with full loot' }; }
-    if (opt === 'split') { const contest = u[0] < 0.3; const win = u[1] < sig(z(a.mechanics) * 1.2);
+    if (opt === 'split') { const contest = u[0] < 0.3; const win = u[1] < sig(z(a.aim) * 1.2);
       return contest ? (win ? { d: 0.15, elim: 1, hp: 35, text: 'cleaned up the other team at the split POI' } : { d: -0.6, elim: 0, hp: 70, text: 'got caught off guard at the split POI' }) : { d: 0.05, elim: 0, hp: 5, text: 'looted the split side in peace' }; }
     return { d: -0.15, elim: 0, hp: 0, text: 'landed quiet with weaker loot' };
   }
   if (kind === 'rotation') {
-    if (opt === 'early') { const good = u[0] < sig(z(a.gameSense) * 1.5 + 0.4); return good ? { d: 0.3, elim: 0, hp: 5, text: 'claimed a strong spot in zone early' } : { d: -0.25, elim: 0, hp: 40, text: 'rotated early into a team already holding zone' }; }
-    if (opt === 'edge') { const good = u[0] < sig(z(a.clutch) * 1.4); return good ? { d: 0.25, elim: 1.5, hp: 30, text: 'third-partied a fight on the storm edge' } : { d: -0.5, elim: 0, hp: 60, text: 'got pinched on the storm edge and took storm damage' }; }
-    return { d: u[0] < sig(z(a.consistency)) ? 0.08 : -0.08, elim: 0.5, hp: 20, text: 'tarped through with the pack' };
+    if (opt === 'early') { const good = u[0] < sig(z(a.sur * 0.7 + a.exp * 0.3) * 1.5 + 0.4); return good ? { d: 0.3, elim: 0, hp: 5, text: 'claimed a strong spot in zone early' } : { d: -0.25, elim: 0, hp: 40, text: 'rotated early into a team already holding zone' }; }
+    if (opt === 'edge') { const good = u[0] < sig(z(a.clu) * 1.4); return good ? { d: 0.25, elim: 1.5, hp: 30, text: 'third-partied a fight on the storm edge' } : { d: -0.5, elim: 0, hp: 60, text: 'got pinched on the storm edge and took storm damage' }; }
+    return { d: u[0] < sig(z(a.con)) ? 0.08 : -0.08, elim: 0.5, hp: 20, text: 'tarped through with the pack' };
   }
   if (kind === 'surge') {
-    if (opt === 'fight') { const good = u[0] < sig(z(a.mechanics * 0.5 + a.teamwork * 0.5) * 1.3); return good ? { d: 0.1, elim: 2, hp: 40, text: 'tagged enough teams to stay above surge' } : { d: -0.4, elim: 0.5, hp: 65, text: 'overextended for surge damage' }; }
+    if (opt === 'fight') { const good = u[0] < sig(z(a.aim * 0.5 + a.exp * 0.5) * 1.3); return good ? { d: 0.1, elim: 2, hp: 40, text: 'tagged enough teams to stay above surge' } : { d: -0.4, elim: 0.5, hp: 65, text: 'overextended for surge damage' }; }
     const surged = u[0] < 0.35; return surged ? { d: -0.35, elim: 0, hp: 50, text: 'fell below surge and got surged' } : { d: 0.1, elim: 0, hp: 5, text: 'stayed hidden and kept materials' };
   }
-  if (opt === 'height') { const good = u[0] < sig(z(a.mechanics * 0.5 + a.clutch * 0.5) * 1.3); return good ? { d: 0.35, elim: 1.5, hp: 30, text: 'held height into the final circles' } : { d: -0.4, elim: 0.5, hp: 70, text: 'lost height and got pushed off' }; }
-  if (opt === 'low') { const good = u[0] < sig(z(a.gameSense * 0.5 + a.consistency * 0.5) * 1.3); return good ? { d: 0.3, elim: 0.5, hp: 20, text: 'stayed alive on low ground with smart layers' } : { d: -0.35, elim: 0, hp: 60, text: 'got sandwiched on low ground' }; }
-  const good = u[0] < sig(z(a.aggression * 0.5 + a.mechanics * 0.5) * 1.2); return good ? { d: 0.2, elim: 3, hp: 50, text: 'forced fights and racked up elims' } : { d: -0.6, elim: 1, hp: 90, text: 'forced a fight too early' };
+  if (opt === 'height') { const good = u[0] < sig(z(a.aim * 0.5 + a.clu * 0.5) * 1.3); return good ? { d: 0.35, elim: 1.5, hp: 30, text: 'held height into the final circles' } : { d: -0.4, elim: 0.5, hp: 70, text: 'lost height and got pushed off' }; }
+  if (opt === 'low') { const good = u[0] < sig(z(a.sur * 0.5 + a.con * 0.5) * 1.3); return good ? { d: 0.3, elim: 0.5, hp: 20, text: 'stayed alive on low ground with smart layers' } : { d: -0.35, elim: 0, hp: 60, text: 'got sandwiched on low ground' }; }
+  const good = u[0] < sig(z(a.mob * 0.5 + a.aim * 0.5) * 1.2); return good ? { d: 0.2, elim: 3, hp: 50, text: 'forced fights and racked up elims' } : { d: -0.6, elim: 1, hp: 90, text: 'forced a fight too early' };
 }
 
 // Run one match. input: { teams, seed, scoring (table), size, player?: { teamId, handle, attributes, playstyle },
@@ -142,8 +145,8 @@ export function runMatch(input, cfg = SIM_CONFIG) {
   const out = { seed, decisions: log, n, placements, timeline };
   if (pTeam) {
     const me = res.get(pTeam.t.id);
-    // Individual share of the team's elims: mechanics + aggression + fights the player chose.
-    const share = Math.min(0.8, Math.max(0.15, 1 / size + (player.attributes.mechanics + player.attributes.aggression - 140) / 400 + elimBonus * 0.02));
+    // Individual share of the team's elims: aim + mobility + fights the player chose.
+    const share = Math.min(0.8, Math.max(0.15, 1 / size + (player.attributes.aim + player.attributes.mob - 140) / 400 + elimBonus * 0.02));
     const myElims = size === 1 ? me.elims : Math.round(me.elims * share);
     let hp = 100, sh = 100; const health = [];
     steps.forEach((s, i) => { const hit = Math.round(s.hp * (0.6 + U[i][2] * 0.8)); sh = Math.max(0, sh - hit); hp = Math.max(1, hp - Math.max(0, hit - 100 + sh)); health.push({ stage: i, health: hp, shield: sh }); sh = Math.min(100, sh + 50); hp = Math.min(100, hp + 25); });

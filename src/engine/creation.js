@@ -142,7 +142,7 @@ export function buildPlayer(d, { careerId, ownerId, creationId, seed }) {
     developmentSpeed: devSpeed, careerExperience: t.experience,
     currentSkill: ovrOf(attributes),
     division, cr: 0, eventsInDivision: 0, protectedUntil: 0,
-    energy: 100, fatigue: 0, form: 0, readiness: 0,
+    energy: 100, fatigue: 0, form: 0, readiness: 0, morale: 60,
     balance: t.balance, followers: t.followers, reputation: t.reputation, xp: 0,
     achievements: [], titles: [], title: null, qualifications: {},
     profile: { country: d.country || null, nationality: d.nationality || null, age: d.age === '' || d.age == null ? null : Number(d.age), birthday: d.birthday || null, background: d.background || null },

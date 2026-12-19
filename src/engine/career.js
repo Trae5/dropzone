@@ -9,8 +9,9 @@ import { genericField } from '../sim/engine.js';
 import { SIM_CONFIG } from '../sim/config.js';
 import { makeRng, hashSeed } from '../sim/rng.js';
 import { ovrOf } from './creation.js';
+import { STATE_VERSION as LIFE_STATE_VERSION, migrateState, ensureLife, focusMultipliers, partnerBonus, PARTNERS, applyLifeActivity, dailyMorale, recordAttrHistory, pushNotification, checkFirstSteps } from './life.js';
 
-export const STATE_VERSION = 1;
+export const STATE_VERSION = LIFE_STATE_VERSION;
 const LOG_MAX = 80, NEWS_MAX = 40, HISTORY_DAYS = 14;
 const DIV_PRIZE = { 5: 0.25, 4: 0.5, 3: 0.75, 2: 1, 1: 1.5 };
 
@@ -131,6 +132,7 @@ export function newCareerState(player, { erasData = null } = {}) {
     seasons: [], world: { drift: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 }, results: [], ticks: 0 },
     news: [], log: [], pending: null, stats: null, objectives: null,
   };
+  ensureLife(state);
   refreshStatuses(state);
   state.objectives = objectivesFor(state);
   state.stats = rebuildStats(state.results);
@@ -159,7 +161,7 @@ export function objectivesFor(state) {
 // state.pending set; call playDecision() until it finishes, then the rest of the day runs.
 export function advanceDay(state, action = {}, opts = {}) {
   if (state.pending) return { state, error: 'Finish the match in progress first' };
-  let s = clone(state);
+  let s = ensureLife(clone(migrateState(state)));
   const today = s.calendar.find((e) => e.day === s.day && e.registered && e.status !== 'done');
   const act = today ? 'event' : (ACTIVITIES[action.activity] ? action.activity : 'rest');
   const rng = makeRng(hashSeed(`${s.seed}:day:${s.day}`));
@@ -173,9 +175,18 @@ export function advanceDay(state, action = {}, opts = {}) {
   } else if (act === 'prep') {
     s.player = { ...p0, readiness: Math.min(10, (p0.readiness || 0) + ACTIVITIES.prep.readiness), energy: Math.max(0, p0.energy - ACTIVITIES.prep.energy) };
     s.player.xp += XP.training / 2;
+  } else if (ACTIVITIES[act].life) {
+    s.player = { ...p0 };
+    report.life = applyLifeActivity(s, act, action, rng);
+    s.player.xp += XP.rest;
   } else if (act !== 'event') {
     const sessionId = act === 'training' ? (TRAINING[action.sessionId] && !TRAINING[action.sessionId].hidden ? action.sessionId : 'aim') : ACTIVITIES[act].trainId;
-    const r = runSession(s.player, sessionId, s.history, s.day, rng, opts.staffBonus || 0);
+    const partner = s.life.partner; const pCost = partnerBonus(partner, sessionId) ? (PARTNERS[partner].cost || 0) : 0;
+    const paid = pCost && (p0.balance || 0) >= pCost;
+    const mods = { attrMul: focusMultipliers(s.life.focus), bonus: pCost && !paid ? 0 : partnerBonus(partner, sessionId), morale: p0.morale };
+    const r = runSession(s.player, sessionId, s.history, s.day, rng, opts.staffBonus || 0, mods);
+    if (paid) { r.player.balance = (r.player.balance || 0) - pCost; report.partnerCost = pCost; }
+    s.life.trainedEver = true;
     s.player = { ...r.player, xp: r.player.xp + XP.training };
     s.player.form = clampForm(s.player.form * DAY.formDecay + (r.entry.performance - 60) / 20);
     s.history.push(r.entry); report.training = r.entry;
@@ -375,6 +386,10 @@ function progression(s, report) {
 function finishDay(s, report) {
   s.stats = rebuildStats(s.results);
   progression(s, report);
+  ensureLife(s);
+  dailyMorale(s, report);
+  for (const f of checkFirstSteps(s)) pushLog(s, 'objective', `First step done: ${f.label}.`);
+  recordAttrHistory(s);
   // overnight: sleep, fatigue, form drift
   const p = s.player;
   p.energy = Math.min(DAY.energyMax, p.energy + DAY.sleepEnergy);
@@ -430,7 +445,7 @@ export function todayEvent(state) { return state.calendar.find((e) => e.day === 
 export const ordinal = (n) => { const s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); };
 export { SESSION_IDS };
 
-function pushLog(s, kind, text) { s.log.push({ day: s.day, kind, text }); if (s.log.length > LOG_MAX) s.log.splice(0, s.log.length - LOG_MAX); }
+function pushLog(s, kind, text) { s.log.push({ day: s.day, kind, text }); if (s.log.length > LOG_MAX) s.log.splice(0, s.log.length - LOG_MAX); pushNotification(s, kind, text); }
 function pushNews(s, text, day) { s.news.push({ day, text, source: 'simulated' }); if (s.news.length > NEWS_MAX) s.news.splice(0, s.news.length - NEWS_MAX); }
 const clampForm = (f) => Math.round(Math.max(-DAY.formMax, Math.min(DAY.formMax, f)) * 100) / 100;
 function clone(x) { return JSON.parse(JSON.stringify(x)); }

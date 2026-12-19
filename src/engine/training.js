@@ -14,27 +14,29 @@ export function repeatCount(history, sessionId, day) {
 export function attrCap(potential) { return Math.min(99, potential + TRAINING_RULES.attrCapOverPotential); }
 
 // Preview of a session (no rng): expected gain per attribute, energy cost, quality multiplier.
-export function sessionOutlook(player, sessionId, history, day, staffBonus = 0) {
+// mods (Career v2, optional): { attrMul: {key: multiplier} (weekly focus), bonus (training partner), morale }.
+export function sessionOutlook(player, sessionId, history, day, staffBonus = 0, mods = null) {
   const s = TRAINING[sessionId]; if (!s) throw new Error('Unknown training session: ' + sessionId);
   const reps = repeatCount(history, sessionId, day);
   const diminish = 1 / (1 + TRAINING_RULES.repeatPenalty * reps);
   const tired = player.energy < TRAINING_RULES.lowEnergy ? 0.6 : 1;
   const fatigueMul = 1 - Math.min(0.5, (player.fatigue || 0) / 200);
-  const quality = s.quality * (1 + staffBonus);
+  const quality = s.quality * (1 + staffBonus + ((mods && mods.bonus) || 0));
+  const moraleMul = mods && mods.morale != null ? 0.9 + Math.max(0, Math.min(100, mods.morale)) / 500 : 1;
   const gains = {};
   for (const k of ATTR_KEYS) {
     const w = s.weights[k] || 0; if (!w) continue;
     const cur = player.attributes[k]; const cap = attrCap(player.potential);
     const room = Math.max(0, cap - cur) / Math.max(1, cap - 40); // 1 far from cap, 0 at cap
-    gains[k] = TRAINING_RULES.base * quality * w * diminish * tired * fatigueMul * player.developmentSpeed * Math.min(1, room * 1.6);
+    gains[k] = TRAINING_RULES.base * quality * w * diminish * tired * fatigueMul * player.developmentSpeed * Math.min(1, room * 1.6) * moraleMul * ((mods && mods.attrMul && mods.attrMul[k]) || 1);
   }
   return { sessionId, label: s.label, hours: s.hours, energy: s.energy, quality, diminish: +diminish.toFixed(2), reps, gains };
 }
 
 // Run a session. Attributes are stored with one decimal so small gains accumulate visibly.
 // performance = 0..100 rating of how the session went (form, energy and luck).
-export function runSession(player, sessionId, history, day, rng, staffBonus = 0) {
-  const o = sessionOutlook(player, sessionId, history, day, staffBonus);
+export function runSession(player, sessionId, history, day, rng, staffBonus = 0, mods = null) {
+  const o = sessionOutlook(player, sessionId, history, day, staffBonus, mods);
   const luck = rng.normal(1, 0.18);
   const performance = Math.max(5, Math.min(100, Math.round(60 + (player.form || 0) * 2.5 + (player.energy - 50) * 0.25 + (luck - 1) * 60)));
   const perfMul = 0.6 + performance / 125; // 0.64 .. 1.4
