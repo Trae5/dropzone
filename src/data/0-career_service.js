@@ -1,0 +1,169 @@
+// Career service: the one place career rules meet storage. LocalAdapter (site/src/data/api.js) and the
+// Cloudflare worker (server/worker.js) both call it, so the browser and the server behave the same.
+// Every method takes the owner id first and only ever touches that owner's rows.
+//
+// No duplicates:
+//  - createCareer is idempotent by creationId (the wizard mints one per new career and resends it on retry);
+//  - one nickname per owner (normalized), enforced here and by UNIQUE keys in the repo;
+//  - the draft is deleted exactly once, when its creationId is promoted;
+//  - every state change carries the version the client last saw: a double click or a second tab gets STALE.
+import { RepoError, summaryOf } from './career_repo.js';
+import { validateAll, buildPlayer, normalizeNickname, STEPS } from '../engine/creation.js';
+import { newCareerState, advanceDay, playDecision, register, unregister, refreshStatuses } from '../engine/career.js';
+import { hashSeed } from '../sim/rng.js';
+import { migrateState, setPlan, isLegacyAttrs, migrateAttrs } from '../engine/life.js';
+
+export class ServiceError extends Error {
+  constructor(status, code, message) { super(message || code); this.status = status; this.code = code; }
+}
+const bad = (msg) => new ServiceError(400, 'INVALID', msg);
+const CREATION_RE = /^[A-Za-z0-9_-]{8,64}$/;
+const MAX_DRAFT_JSON = 700 * 1024; // the portrait data URL is the only big part (limit 560 KB)
+const MAX_DAYS = 30; // advance a day, a week (7) or a month (30)
+
+export function newCreationId(rand = Math.random) {
+  let s = 'cr_'; for (let i = 0; i < 20; i++) s += 'abcdefghijklmnopqrstuvwxyz0123456789'[Math.floor(rand() * 36)];
+  return s;
+}
+// The career id is derived from owner + creation id, so a repeated create can never mint a second id.
+export function careerIdFor(ownerId, creationId) {
+  return `car_${(hashSeed(`${ownerId}|${creationId}`) >>> 0).toString(36)}${(hashSeed(`${creationId}|${ownerId}|2`) >>> 0).toString(36)}`;
+}
+
+export function createCareerService({ repo, now = () => new Date().toISOString(), erasData = () => null } = {}) {
+  if (!repo) throw new Error('createCareerService needs a repo');
+  const eras = () => (typeof erasData === 'function' ? erasData() : erasData);
+
+  async function load(ownerId, id) {
+    if (!ownerId) throw new ServiceError(401, 'AUTH', 'Sign in first');
+    const rec = await repo.getCareer(ownerId, String(id || ''));
+    if (!rec) throw new ServiceError(404, 'NOT_FOUND', 'Career not found');
+    // v1 saves are upgraded in memory (idempotent) and written back on the next save; nothing is reset.
+    const st = migrateState(rec.state);
+    return st === rec.state ? rec : { ...rec, state: st };
+  }
+  async function save(rec, state, expectVersion) {
+    if (expectVersion != null && Number(expectVersion) !== rec.version) throw new ServiceError(409, 'STALE', 'This career changed in another tab. Reload it and try again.');
+    const next = { ...rec, state, version: rec.version + 1, updatedAt: now() };
+    try { return await repo.updateCareer(next, rec.version); } catch (e) {
+      if (e instanceof RepoError && e.code === 'CONFLICT') throw new ServiceError(409, 'STALE', 'This career changed in another tab. Reload it and try again.');
+      throw e;
+    }
+  }
+  const view = (rec, extra = {}) => ({ id: rec.id, version: rec.version, createdAt: rec.createdAt, updatedAt: rec.updatedAt, state: rec.state, summary: summaryOf(rec), ...extra });
+
+  return {
+    repo,
+    async listCareers(ownerId) { return ownerId ? repo.listCareers(ownerId) : []; },
+    async getCareer(ownerId, id) { return view(await load(ownerId, id)); },
+
+    // ---- wizard draft (one per owner) ----
+    async getDraft(ownerId) {
+      const d = ownerId ? await repo.getDraft(ownerId) : null;
+      if (d && d.data && isLegacyAttrs(d.data.attributes)) return { ...d, data: { ...d.data, attributes: migrateAttrs(d.data.attributes) } };
+      return d;
+    },
+    async saveDraft(ownerId, body) {
+      if (!ownerId) throw new ServiceError(401, 'AUTH', 'Sign in first');
+      const { creationId, step = 0, data } = body || {};
+      if (!CREATION_RE.test(String(creationId || ''))) throw bad('Bad creation id');
+      if (!data || typeof data !== 'object' || Array.isArray(data)) throw bad('Bad draft');
+      if (JSON.stringify(data).length > MAX_DRAFT_JSON) throw bad('Draft too large');
+      const done = await repo.findCareer(ownerId, { creationId });
+      if (done) return { promoted: true, careerId: done.id }; // already created: never resurrect its draft
+      const st = Math.max(0, Math.min(STEPS.length - 1, Math.floor(Number(step) || 0)));
+      return repo.putDraft(ownerId, { creationId, step: st, data, updatedAt: now() });
+    },
+    async deleteDraft(ownerId) { if (ownerId) await repo.deleteDraft(ownerId); return { ok: true }; },
+
+    // ---- create (idempotent) ----
+    async createCareer(ownerId, body) {
+      if (!ownerId) throw new ServiceError(401, 'AUTH', 'Sign in first');
+      const { creationId, data } = body || {};
+      if (!CREATION_RE.test(String(creationId || ''))) throw bad('Bad creation id');
+      const again = await repo.findCareer(ownerId, { creationId });
+      if (again) { await dropDraftFor(ownerId, creationId); return view(again, { created: false }); }
+      if (!data || typeof data !== 'object') throw bad('Missing career details');
+      if (JSON.stringify(data).length > MAX_DRAFT_JSON) throw bad('Career details too large');
+      const taken = (await repo.listCareers(ownerId)).map((c) => normalizeNickname(c.nickname));
+      const invalid = validateAll(data, { takenNicknames: taken, eras: eras() });
+      if (invalid) { const e = bad(Object.values(invalid.errors)[0]); e.step = invalid.step; e.errors = invalid.errors; throw e; }
+      const id = careerIdFor(ownerId, creationId);
+      const player = buildPlayer(data, { careerId: id, ownerId, creationId, seed: `${id}:${creationId}` });
+      const state = newCareerState(player, { erasData: eras() });
+      const t = now();
+      const rec = { id, ownerId, creationId, nickname: player.nickname, nicknameNorm: normalizeNickname(player.nickname), version: 1, createdAt: t, updatedAt: t, state };
+      try { await repo.insertCareer(rec); } catch (e) {
+        if (!(e instanceof RepoError && e.code === 'DUPLICATE')) throw e;
+        const raced = await repo.findCareer(ownerId, { creationId });
+        if (raced) { await dropDraftFor(ownerId, creationId); return view(raced, { created: false }); }
+        throw new ServiceError(409, 'NICKNAME_TAKEN', 'You already have a career with that nickname.');
+      }
+      await dropDraftFor(ownerId, creationId);
+      return view(rec, { created: true });
+    },
+    // Edits after creation update the same row (display name and picture only; the rest is the career itself).
+    async updateProfile(ownerId, id, body = {}) {
+      const rec = await load(ownerId, id);
+      const s = JSON.parse(JSON.stringify(rec.state));
+      if (body.displayName !== undefined) {
+        const dn = String(body.displayName || '').trim();
+        if (dn.length > 24) throw bad('Keep the display name to 24 characters');
+        s.player.displayName = dn;
+      }
+      if (body.portrait !== undefined) {
+        const p = body.portrait;
+        if (p !== null && !(p && typeof p.dataUrl === 'string' && /^data:image\/(png|jpeg|webp);base64,/.test(p.dataUrl) && p.dataUrl.length <= 560 * 1024)) throw bad('Use a PNG, JPEG or WebP image under 400 KB');
+        s.player.portrait = p ? { dataUrl: p.dataUrl, source: 'user_upload', license: 'user-provided' } : null;
+      }
+      return view(await save(rec, s, body.version));
+    },
+
+    // ---- play ----
+    async advance(ownerId, id, body = {}) {
+      const rec = await load(ownerId, id);
+      let s = rec.state;
+      // weekly focus / training partner ride on the same route: { plan: { focus?, partner? }, planOnly? }
+      if (body.plan && typeof body.plan === 'object') {
+        const pr = setPlan(s, body.plan);
+        if (pr.error) throw bad(pr.error);
+        s = pr.state;
+        if (body.planOnly) return view(await save(rec, s, body.version), { reports: [], pending: null });
+      }
+      const days = Math.max(1, Math.min(MAX_DAYS, Math.floor(Number(body.days) || 1)));
+      const reports = []; let pending = null; let error = null;
+      for (let i = 0; i < days; i++) {
+        const r = advanceDay(s, { activity: body.activity, sessionId: body.sessionId, hours: Number(body.hours) || undefined, interactive: !!body.interactive });
+        if (r.error) { error = r.error; break; }
+        s = r.state;
+        if (r.report) { reports.push(r.report); if (repo.logDay) await repo.logDay(rec.id, r.report.season || s.season, r.report.day, r.report.activity, r.report).catch(() => {}); }
+        if (r.pending || s.pending) { pending = s.pending; break; }
+        // a multi-day sim stops the morning of a registered event, so the player decides how to play it
+        if (days > 1 && s.calendar.some((e) => e.day === s.day && e.registered && e.status !== 'done')) break;
+      }
+      if (error && !reports.length) throw new ServiceError(409, 'BLOCKED', error);
+      return view(await save(rec, s, body.version), { reports, pending });
+    },
+    async decide(ownerId, id, body = {}) {
+      const rec = await load(ownerId, id);
+      const r = playDecision(rec.state, body.option, { simRest: !!body.simRest });
+      if (r.error) throw new ServiceError(409, 'BLOCKED', r.error);
+      return view(await save(rec, r.state, body.version), { pending: r.pending || null, report: r.report || null });
+    },
+    async register(ownerId, id, body = {}) {
+      const rec = await load(ownerId, id);
+      const r = (body.unregister ? unregister : register)(refreshStatuses(JSON.parse(JSON.stringify(rec.state))), String(body.eventId || ''));
+      if (!r.ok) throw new ServiceError(409, 'BLOCKED', r.reason || 'You can no longer change this registration');
+      return view(await save(rec, r.state, body.version));
+    },
+    async deleteCareer(ownerId, id) {
+      if (!ownerId) throw new ServiceError(401, 'AUTH', 'Sign in first');
+      if (!(await repo.deleteCareer(ownerId, String(id || '')))) throw new ServiceError(404, 'NOT_FOUND', 'Career not found');
+      return { ok: true };
+    },
+  };
+  async function dropDraftFor(ownerId, creationId) {
+    const d = await repo.getDraft(ownerId);
+    if (d && d.creationId === creationId) await repo.deleteDraft(ownerId);
+  }
+}
