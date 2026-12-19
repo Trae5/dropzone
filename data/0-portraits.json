@@ -1,0 +1,21 @@
+{
+  "as_of": "2026-12-19",
+  "note": "Player portraits, kept separate from player records. Only images with a recorded free license or written permission. Never scrape or hot-link without permission. Verify each file page before publishing. Every player without an entry uses the initials avatar.",
+  "portraits": [
+    {
+      "playerId": "clix",
+      "handle": "Clix",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/9/92/Cody_%22Clix%22_Conrod_at_SXSW_2025_%28cropped%29.jpg",
+      "webpUrl": null,
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "author": "Bea Phi (Wikimedia user Phibeatrice), via WikiPortraits",
+      "credit": "Photo: Bea Phi / Wikimedia Commons, CC BY-SA 4.0",
+      "sourcePage": "https://commons.wikimedia.org/wiki/File:Cody_%22Clix%22_Conrod_at_SXSW_2025_(cropped).jpg",
+      "approvedBy": "seed from data/photos.json (verify file page before publish)",
+      "updatedAt": "2026-12-19",
+      "focusX": 50,
+      "focusY": 30
+    }
+  ]
+}
