@@ -1,5 +1,5 @@
 // Home / main menu: Ricky's design (inbox menu_design.png, Dec 19) placed as drawn.
-// Full-bleed page with its own top bar and footer; the app shell hides its sidebar on this route (main.js, .home-mode).
+// Full-bleed page with its own top bar and footer. Every other page gets the same HomeTopBar + SiteFooter from the app shell (main.js).
 import { h } from '../components/dom.js';
 import { DZI } from '../components/dz_icons.js';
 import { ASSETS } from '../data/assets.js';
@@ -42,11 +42,11 @@ function syncStatus() {
     el.classList.toggle('off', !on); const b = el.querySelector && el.querySelector('b'); if (b) b.textContent = on ? 'Online' : 'Offline';
   }
 }
-function StatusFooter() {
+export function SiteFooter(extra = null) {
   const on = typeof navigator === 'undefined' || navigator.onLine !== false;
   const st = h('span.dzh-status' + (on ? '' : '.off'), h('i.dzh-dot'), 'Server Status: ', h('b', on ? 'Online' : 'Offline'));
   if (!statusBound && typeof addEventListener === 'function') { statusBound = true; addEventListener('online', syncStatus); addEventListener('offline', syncStatus); }
-  return h('footer.dzh-foot', st, h('span.dzh-sp'), h('span.dzh-tag', 'DropZone', h('i', '•'), 'Compete', h('i', '•'), 'Progress'));
+  return h('footer.dzh-foot', st, extra, h('span.dzh-sp'), h('span.dzh-tag', 'DropZone', h('i', '•'), 'Compete', h('i', '•'), 'Progress'));
 }
 
 export async function HomePage() {
@@ -78,5 +78,5 @@ export async function HomePage() {
         h('section.dzh-panel.dzh-results',
           panelHead('trophy', 'Recent Results', '#/competitive/results'),
           h('ul', HOME_RESULTS.map((r) => h('li', h('b.dzh-place', r.place), h('img.dzh-mark', { src: ASSETS[r.mark], alt: '', width: '34', height: '30' }), h('span.dzh-team', r.team), h('b.dzh-pts', r.pts))))))),
-    StatusFooter());
+    SiteFooter());
 }
