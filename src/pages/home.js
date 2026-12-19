@@ -1,52 +1,82 @@
+// Home / main menu: Ricky's design (inbox menu_design.png, Dec 19) placed as drawn.
+// Full-bleed page with its own top bar and footer; the app shell hides its sidebar on this route (main.js, .home-mode).
 import { h } from '../components/dom.js';
-import { Card, PlayerCard, Table, Badge, SourceLink, EmptyState, LinkButton, Icon, fmtNum, fmtDate } from '../components/ui.js';
-import { DataState, DataStamp } from './common.js';
-import { NEWS } from '../data/news.js';
+import { DZI } from '../components/dz_icons.js';
+import { ASSETS } from '../data/assets.js';
+import { NAV_ITEMS } from '../nav.js';
 
-const MODES = [
-  { href: '#/career', icon: 'career', t: 'Career Mode', d: 'Start as an unknown and climb divisions.' },
-  { href: '#/draft', icon: 'draft', t: 'Draft Mode', d: 'Build a duo or trio from real pros.' },
-  { href: '#/manager', icon: 'manager', t: 'Manager Mode', d: 'Found your own org.' },
-  { href: '#/tournaments', icon: 'tournaments', t: 'Tournaments', d: 'Run seeded FNCS-style sims.' },
+const ic = (n, cls = 'dzi') => h('span.' + cls, { svg: DZI[n] });
+
+// Sample rows exactly as drawn in the design (display content, not real-player data).
+export const HOME_EVENTS = [
+  { mon: 'DEC', day: '20', name: 'DropZone Cup', meta: 'Trios • $250K Prize Pool' },
+  { mon: 'DEC', day: '21', name: 'Daily Draft', meta: 'Build Your Squad' },
+  { mon: 'DEC', day: '22', name: 'Creator Showdown', meta: 'Solo • $100K Prize Pool' },
+];
+export const HOME_RESULTS = [
+  { place: '1st', mark: 'zenith', team: 'Team Zenith', pts: '+250 Pts' },
+  { place: '2nd', mark: 'vortex', team: 'Vortex Esports', pts: '+180 Pts' },
+  { place: '3rd', mark: 'nova', team: 'Nova Gaming', pts: '+150 Pts' },
+];
+const CARDS = [
+  { href: '#/career', icon: 'trophy', t: 'Start a Career', d: 'Become a pro player.' },
+  { href: '#/draft', icon: 'play', t: 'Simulate a Final', d: 'Test your skills.' },
+  { href: '#/manager', icon: 'briefcase', t: 'Manager Mode', d: 'Build and manage your org.' },
+  { href: '#/competitive', icon: 'calendar', t: 'Tournaments', d: 'Compete for glory.' },
 ];
 
-export async function HomePage({ api }) {
-  const [profile, ds, tours, sims, lb] = await Promise.all([api.getProfile(), api.dataset(), api.getTournaments(), api.getSimResults(), api.getLeaderboard({ metric: 'pr', limit: 10 })]);
-  const hasPlayers = ds.players.length > 0;
-  const featured = [...tours.official.slice(0, 2).map((t) => ({ ...t, off: true })), ...tours.formats].slice(0, 3);
-  return h('div.page.home',
-    h('section.hero',
-      h('div.hero-text',
-        h('p.kicker', 'DropZone · Fortnite esports simulator'),
-        h('h1.hero-title', profile.displayName ? `Welcome back, ${profile.displayName}.` : 'Drop in. Build a legacy.'),
-        h('p.hero-sub', 'Real pros, sourced stats, and a seeded sim engine. Draft a squad, run an FNCS-style final, and see who holds up.'),
-        h('div.hero-cta', LinkButton('Start a career', '#/career', 'primary'), LinkButton('Simulate a final', '#/tournaments/sim-pro-series-trios', 'ghost'))),
-      h('div.hero-art', { 'aria-hidden': 'true' }, h('div.ring.r1'), h('div.ring.r2'), h('div.ring.r3'), h('div.hero-pin', Icon('bolt')))),
-    h('div.quick', MODES.map((m) => h('a.quick-tile', { href: m.href }, h('span.quick-ic', Icon(m.icon)), h('span.quick-t', m.t), h('span.quick-d', m.d)))),
-    h('div.home-grid',
-      Card({ title: 'Featured tournaments', action: LinkButton('All', '#/tournaments', 'text'), class: 'span-2' },
-        h('div.feat', featured.map((t) => h('a.feat-card', { href: `#/tournaments/${encodeURIComponent(t.id)}` },
-          h('div.feat-top', t.off ? Badge('historical') : Badge('simulated'), h('span.feat-mode', t.mode || '')),
-          h('div.feat-name', t.name),
-          h('div.feat-sub', t.off ? fmtDate(t.date) : `${t.teams} teams · ${t.games} games`))))),
-      Card({ title: 'Upcoming events' },
-        tours.events.length ? h('ul.list', tours.events.slice(0, 5).map((e) => h('li', h('span', e.name), h('span.muted', fmtDate(e.date)), SourceLink(e))))
-          : EmptyState({ title: 'No real event schedule loaded yet', body: 'Official dates will appear here, each with its source, once the data file includes them.' })),
-      Card({ title: 'Top-ranked players', action: LinkButton('Players', '#/players', 'text'), class: 'span-2' },
-        hasPlayers ? h('div.grid-cards', lb.rows.slice(0, 4).map((p) => PlayerCard(p))) : DataState(ds.status, ds.message),
-        DataStamp(ds)),
-      Card({ title: 'DropZone news' },
-        h('ul.news', NEWS.map((n) => h('li', h('span.news-date', fmtDate(n.date)), h('span.news-t', n.title), h('span.news-b', n.body))))),
-      Card({ title: 'Recent results' },
-        (tours.official.length || sims.length) ? h('ul.list', [
-          ...tours.official.slice(0, 3).map((t) => h('li', Badge('historical'), h('a', { href: `#/tournaments/${encodeURIComponent(t.id)}` }, t.name), h('span.muted', t.results[0] ? `Winner: ${t.results[0].team || t.results[0].players || ''}` : ''))),
-          ...sims.slice(0, 3).map((s) => h('li', Badge('simulated'), h('a', { href: `#/tournaments/${encodeURIComponent(s.formatId)}` }, s.name), h('span.muted', `Winner: ${s.winner}`))),
-        ]) : EmptyState({ title: 'No results yet', body: 'Run a simulation in Tournaments and it shows up here, badged Simulated.', action: LinkButton('Go to Tournaments', '#/tournaments') })),
-      Card({ title: 'Global leaderboard', action: LinkButton('Full board', '#/leaderboards', 'text'), class: 'span-2' },
-        hasPlayers ? Table({ compact: true, columns: [
-          { key: 'r', label: '#', num: true, render: (_, i) => i + 1 },
-          { key: 'handle', label: 'Player', render: (p) => h('a', { href: `#/players/${encodeURIComponent(p.id)}` }, p.handle) },
-          { key: 'region', label: 'Region' },
-          { key: 'pr', label: 'PR', num: true, render: (p) => fmtNum(p.pr.value) },
-        ], rows: lb.rows.slice(0, 5), empty: 'No sourced PR yet.' }) : DataState(ds.status, ds.message))));
+export function HomeTopBar(active = '#/') {
+  return h('header.dzh-top',
+    h('a.dzh-logo', { href: '#/', 'aria-label': 'DropZone home' }, h('img', { src: ASSETS.logo, alt: 'DZ', width: '92', height: '58' })),
+    h('nav.dzh-tabs', { 'aria-label': 'Main' }, NAV_ITEMS.map((n) => h('a.dzh-tab', { href: n.href, 'aria-current': n.href === active ? 'page' : null }, ic(n.dz), h('span', n.label)))),
+    h('span.dzh-sp'),
+    h('a.dzh-coin', { href: '#/store', 'aria-label': 'V-coins: 0 (simulated currency)' }, h('span.dzh-v', 'V'), h('b', '0')),
+    h('a.dzh-avatar', { href: '#/account', 'aria-label': 'Account' }, ic('user')));
+}
+
+// One shared online/offline listener for every status line on screen.
+let statusBound = false;
+function syncStatus() {
+  const on = typeof navigator === 'undefined' || navigator.onLine !== false;
+  for (const el of document.querySelectorAll ? document.querySelectorAll('.dzh-status') : []) {
+    el.classList.toggle('off', !on); const b = el.querySelector && el.querySelector('b'); if (b) b.textContent = on ? 'Online' : 'Offline';
+  }
+}
+function StatusFooter() {
+  const on = typeof navigator === 'undefined' || navigator.onLine !== false;
+  const st = h('span.dzh-status' + (on ? '' : '.off'), h('i.dzh-dot'), 'Server Status: ', h('b', on ? 'Online' : 'Offline'));
+  if (!statusBound && typeof addEventListener === 'function') { statusBound = true; addEventListener('online', syncStatus); addEventListener('offline', syncStatus); }
+  return h('footer.dzh-foot', st, h('span.dzh-sp'), h('span.dzh-tag', 'DropZone', h('i', '•'), 'Compete', h('i', '•'), 'Progress'));
+}
+
+export async function HomePage() {
+  const card = (c) => h('a.dzh-card', { href: c.href }, ic(c.icon, 'dzh-cic'), h('span.dzh-ct', h('b', c.t), h('span', c.d)), ic('chev', 'dzh-chev'));
+  const panelHead = (icon, title, href) => h('div.dzh-ph', ic(icon, 'dzh-pic'), h('h2', title), h('a.dzh-all', { href }, 'View All', ic('arrow')));
+  return h('div.dzh',
+    HomeTopBar('#/'),
+    h('div.dzh-body',
+      h('div.dzh-rail', h('span', 'DropZone')),
+      h('div.dzh-main',
+        h('section.dzh-hero',
+          h('h1.dzh-title', h('span', 'DROP'), h('em', 'ZONE')),
+          h('p.dzh-legacy', 'Build a legacy.'),
+          h('p.dzh-sub', 'The ultimate Fortnite esports management experience.')),
+        h('div.dzh-cards', CARDS.map(card)),
+        h('section.dzh-feat',
+          h('h2.dzh-fh', 'Featured Tournament'),
+          h('div.dzh-fcard',
+            h('img.dzh-fart', { src: ASSETS.banner, alt: '', width: '436', height: '206' }),
+            h('img.dzh-crown', { src: ASSETS.crown, alt: '', width: '132', height: '116' }),
+            h('div.dzh-fbody',
+              h('h3.dzh-fname', 'DropZone', h('br'), 'Pro Series Final'),
+              h('p.dzh-fmeta', ic('users'), '33 Teams', h('i', '•'), ic('target'), '10 Games', h('i', '•'), 'Trios'),
+              h('a.dzh-fbtn', { href: '#/tournaments' }, 'View Tournament', ic('arrow')))))),
+      h('aside.dzh-side',
+        h('section.dzh-panel.dzh-events',
+          panelHead('calendar', 'Upcoming Events', '#/competitive/calendar'),
+          h('ul', HOME_EVENTS.map((e) => h('li', h('span.dzh-date', h('small', e.mon), h('b', e.day)), h('span.dzh-ev', h('b', e.name), h('span', e.meta)))))),
+        h('section.dzh-panel.dzh-results',
+          panelHead('trophy', 'Recent Results', '#/competitive/results'),
+          h('ul', HOME_RESULTS.map((r) => h('li', h('b.dzh-place', r.place), h('img.dzh-mark', { src: ASSETS[r.mark], alt: '', width: '34', height: '30' }), h('span.dzh-team', r.team), h('b.dzh-pts', r.pts))))))),
+    StatusFooter());
 }
