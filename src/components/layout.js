@@ -10,7 +10,7 @@ export const SECTION_NAV = {
   career: { label: 'Career', items: [['#/career', 'My careers'], ['#/career/new', 'New career']] },
   play: { label: 'Play', items: [['#/play', 'All modes'], ['#/draft', 'Draft'], ['#/manager', 'Manager'], ['#/tournaments', 'Tournaments']] },
   competitive: { label: 'Competitive', items: [['#/competitive', 'Overview'], ['#/history', 'Tournament History'], ['#/pros', 'Pro Database'], ['#/pros/rankings', 'Pro Rankings'], ['#/maps', 'Maps'], ['#/players', 'Players'], ['#/leaderboards', 'Leaderboards']] },
-  account: { label: 'Account', items: [['#/account', 'Account'], ['#/profile', 'Profile'], ['#/settings', 'Settings'], ['#/privacy', 'Privacy'], ['#/credits', 'Credits'], ['#/admin/portraits', 'Portrait admin'], ['#/admin/tournaments', 'Tournament admin'], ['#/admin/pros', 'Pro database admin'], ['#/admin/maps', 'Map admin']] },
+  account: { label: 'Account', items: [['#/account', 'Account'], ['#/profile', 'Profile'], ['#/settings', 'Settings'], ['#/privacy', 'Privacy'], ['#/credits', 'Credits'], ['#/admin/portraits', 'Portrait admin'], ['#/admin/tournaments', 'Tournament admin'], ['#/admin/pros', 'Pro database admin'], ['#/admin/maps', 'Map admin'], ['#/admin/control', 'Owner control panel']] },
 };
 
 // Layout names a page may use (ui_u.mjs checks each has CSS).
