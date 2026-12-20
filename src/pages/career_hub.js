@@ -4,6 +4,7 @@
 import { h, clear } from '../components/dom.js';
 import { Card, Badge, Button, LinkButton, ConfirmButton, EmptyState, TextField, ErrorState, Skeleton, Table, toast, fmtMoney, fmtNum } from '../components/ui.js';
 import { StorePanel, newStoreUi } from './career_store.js';
+import { SocialPanel, newSocialUi, socialSummary } from './career_social.js';
 import { Meter, Stepper } from '../components/controls.js';
 import { TournamentLogo, tournamentImageFor } from '../components/tournament_logo.js';
 import { Portrait } from '../components/portrait.js';
@@ -106,6 +107,7 @@ export async function CareerHubPage({ api, params = [] }) {
   // Build B UI state: real pros + Tournament History (loaded in the background), spot pick, tournament draft
   const extras = { pros: null, prosStatus: 'loading', history: null, shop: null, shopStatus: 'loading' };
   const storeUi = newStoreUi();
+  const socialUi = newSocialUi();
   let spotSel = null, tdraft = null, navOpen = false;
 
   const fail = (e) => {
@@ -150,7 +152,7 @@ export async function CareerHubPage({ api, params = [] }) {
     const s = view.state, p = s.player;
     root.appendChild(header(s, p));
     root.appendChild(hubNav());
-    const body = { '': centre, training, calendar, club, store, career }[tab](s, p);
+    const body = tab === '' && socialUi.open ? social(s, p) : { '': centre, training, calendar, club, store, career }[tab](s, p);
     if (tab === '') root.appendChild(overview(s, p, body));
     else root.appendChild(h('div.hub-body', { 'aria-busy': busy ? 'true' : 'false' }, body));
   }
@@ -212,12 +214,16 @@ export async function CareerHubPage({ api, params = [] }) {
     const mates = (s.squad && s.squad.members) || [];
     const rs = (s.results || []).filter((r) => s.season == null || r.season == null || r.season === s.season).slice(-5).reverse();
     const up = upcomingEvents(s, 3);
+    const so = socialSummary(s);
     const sec = (title, action, ...kids) => h('section.hub-side-sec', h('div.hub-sec-head', h('h2.hub-h', title), action || null), ...kids);
     return h('aside.hub-side', { 'aria-label': 'Career sidebar' },
-      sec('Social', null,
-        notes.length ? h('ul.plain.notes', notes.map((n) => h('li', h('span.how', `${dayLabel(s, n.day)} `), n.text))) : h('p.nodata', 'No career notifications yet.'),
-        h('p.how', 'Social feeds are not built yet. These are your own career updates.')),
-      sec('Messages', null, h('p.nodata', 'No messages. Direct messages are not built yet.')),
+      sec('Social', Button('Open feed', () => { socialUi.open = 'feed'; draw(); }, 'ghost'),
+        so.posts.length ? h('ul.plain.notes', so.posts.map((x) => h('li', h('span.how', `${dayLabel(s, x.day)} `), x.text))) : h('p.nodata', 'No posts yet. Play an event to post your placement.'),
+        notes.length ? h('ul.plain.notes', notes.map((n) => h('li', h('span.how', `${dayLabel(s, n.day)} `), n.text))) : null,
+        h('p.how', 'In-game feed only. Bot accounts are fictional and marked Simulated.')),
+      sec('Messages', Button(so.unread ? `Open (${so.unread})` : 'Open', () => { socialUi.open = 'messages'; draw(); }, 'ghost'),
+        so.unread || so.invites ? h('p', [so.unread ? `${so.unread} unread` : null, so.invites ? `${so.invites} invitation${so.invites > 1 ? 's' : ''}` : null].filter(Boolean).join(' · '))
+          : h('p.nodata', 'No new messages.')),
       sec('Roster', LinkButton('Club', `#/career/${id}/club`, 'ghost'),
         h('ul.plain.notes', h('li', h('b', p.nickname), h('span.how', ' · you')),
           mates.map((m) => h('li', h('b', m.handle), h('span.how', [m.region, m.ovr != null ? ` · OVR ${m.ovr}` : null].filter(Boolean).join(''))))),
@@ -538,6 +544,9 @@ export async function CareerHubPage({ api, params = [] }) {
             : h('div.btn-row', Button(owned ? 'Contest this spot (drops yours if you win)' : 'Claim this spot', () => act(async () => { const r = await api.careerSpots(id, { action: 'contest', spotId: sel.id, version: view.version }); toast(r.won ? `${sel.name} is yours.` : `Lost the fight for ${sel.name}. Try again in ${CONTEST_COOLDOWN} days.`); return r; }), 'secondary', { disabled: busy })))
         : h('p.nodata', 'Tap a spot on the board to see it.'),
       (sp.log || []).length ? h('ul.plain.notes', sp.log.slice(0, 6).map((l) => h('li', h('span.how', `${dayLabel(s, l.day)} `), `${l.won ? 'Won' : 'Lost'} ${l.name} (${l.chance}% chance)`))) : null);
+  }
+  function social(s, p) {
+    return SocialPanel({ s, p, view, api, id, busy, act, extras, ui: socialUi, redraw: draw });
   }
   function store(s, p) {
     return StorePanel({ s, p, view, api, id, busy, act, extras, ui: storeUi, redraw: draw });
