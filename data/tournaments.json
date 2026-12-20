@@ -84,18 +84,27 @@
   {
    "file": "tournaments_2022_2026.csv",
    "present": true,
-   "rows": 75,
-   "imported": 70,
+   "rows": 143,
+   "imported": 129,
    "skipped": [
     "row 10 (FNCS C3S2): no https source URL",
     "row 51 (FNCS Global Championship 2023): no https source URL",
     "row 52 (Console Champions Cups 2023): no https source URL",
     "row 60 (FNCS Major 1): no https source URL",
-    "row 75 (FNCS Global Championship 2024): no https source URL"
+    "row 75 (FNCS Global Championship 2024): no https source URL",
+    "row 83 (FNCS Major 1): no https source URL",
+    "row 90 (FNCS Major 2): no https source URL",
+    "row 110 (FNCS Major 1): no https source URL",
+    "row 114 (FNCS GC Last Chance (replaced Major 3)): no https source URL",
+    "row 116 (FNCS Global Championship 2026): no https source URL",
+    "row 118 (FNCS Solos (Battle Royale)): no https source URL",
+    "row 119 (Fortnite Mobile Series Championship): no https source URL",
+    "row 124 (FNCS Solos (Reload)): no https source URL",
+    "row 135 (Fortnite World Championship Q1 (ex-FNCS Major)): no https source URL"
    ],
-   "flagged": 11,
-   "records": 11,
-   "sha256_16": "5459bd1843bc6329"
+   "flagged": 32,
+   "records": 36,
+   "sha256_16": "456c5dc5578fdbad"
   },
   {
    "file": "tournaments_2018_2021_notes.md",
@@ -108,8 +117,8 @@
    "file": "tournaments_2022_2026_notes.md",
    "present": true,
    "items": 13,
-   "attached": 1,
-   "archive_level": 12
+   "attached": 7,
+   "archive_level": 6
   }
  ],
  "research_notes": [
@@ -145,38 +154,8 @@
   },
   {
    "kind": "source",
-   "text": "2025 Major 2 OCE: Liquipedia and Wikipedia say Resignz/alex/Anon. Esports Insider says Danath/Mace/Skits. Unresolved.",
-   "ref": "tournaments_2022_2026_notes.md #5"
-  },
-  {
-   "kind": "source",
    "text": "2026 GC: Epic's leaderboard gives 525/523/521. Rejected esportport's table (Peterbot & Pollo 4th, $300k second prize). esports.gg's 521/489/447 looks like a snapshot from before the final game.",
    "ref": "tournaments_2022_2026_notes.md #6"
-  },
-  {
-   "kind": "source",
-   "text": "2026 Summit prize pool: the launch roadmap said $1M. $1.3M comes from the earlier pass; GameRiv says the Summit was expanded after a controversy.",
-   "ref": "tournaments_2022_2026_notes.md #7"
-  },
-  {
-   "kind": "gap",
-   "text": "Reload Elite Series 2026: Q1 winners found for EU, NAC, BR, ASIA and ME only; NAW and OCE unconfirmed. Q2 winners found for EU and ME only. Open, play-in and heat dates come only from Grokipedia, so they are unverified. No Reload Elite Series was found in 2025.",
-   "ref": "tournaments_2022_2026_notes.md #8"
-  },
-  {
-   "kind": "source",
-   "text": "Mobile Championship: Epic shows Amp at 1,481. Liquipedia shows 481 and lists him as US; esports.gg says EU.",
-   "ref": "tournaments_2022_2026_notes.md #9"
-  },
-  {
-   "kind": "source",
-   "text": "2026 Solos Reload: ME (Yassen) and NAW (ZLinkRain) come only from fncsdraft, whose labels look shifted. The NAC 420 points match Sphinx (named by Hotspawn). Dates are UTC; NAW and BR ran past midnight UTC.",
-   "ref": "tournaments_2022_2026_notes.md #10"
-  },
-  {
-   "kind": "source",
-   "text": "2027: Epic writes \"NAE\", not NAC. No inference drawn.",
-   "ref": "tournaments_2022_2026_notes.md #11"
   },
   {
    "kind": "source",
@@ -7787,6 +7766,2725 @@
    ],
    "verified": "partial",
    "import_ref": "tournaments_2022_2026.csv rows 67,68,69,70,71,72,73,74"
+  },
+  {
+   "id": "ewc-2024-fortnite-esl-not-fncs",
+   "name": "EWC 2024 Fortnite (ESL; not FNCS)",
+   "series": "FNCS",
+   "era": "fncs-2024",
+   "year": 2024,
+   "chapter": null,
+   "season": null,
+   "category": "fncs",
+   "mode": null,
+   "regions": [],
+   "platform": null,
+   "host": "epic",
+   "start_date": "2024-08-08",
+   "end_date": "2024-08-11",
+   "time_zone": null,
+   "event_status": "Completed",
+   "format": null,
+   "venue": "Riyadh",
+   "region_note": "unavailable",
+   "na_structure": null,
+   "date_text": null,
+   "prize_text": null,
+   "prize_breakdown": [],
+   "results_text": null,
+   "stages": [
+    {
+     "id": "lan",
+     "name": "LAN",
+     "kind": "other",
+     "start_date": "2024-08-08",
+     "end_date": "2024-08-11",
+     "regions": [],
+     "notes": "Status: partly verified; non-Epic event; no Fortnite at EWC 2025"
+    }
+   ],
+   "results": [
+    {
+     "stage": "LAN",
+     "region": null,
+     "placement": 1,
+     "players": [
+      "XSET"
+     ],
+     "team": null,
+     "points": null,
+     "earnings": null,
+     "currency": "USD"
+    }
+   ],
+   "prize_pool": null,
+   "cosmetic_rewards": [],
+   "qualification": null,
+   "notes": null,
+   "conflicts": [],
+   "sources": [
+    {
+     "url": "https://fortnite.gorilla-team.jp/en/fncs.html",
+     "label": null,
+     "kind": "archive",
+     "checked": null
+    }
+   ],
+   "verified": "partial",
+   "import_ref": "tournaments_2022_2026.csv rows 76"
+  },
+  {
+   "id": "fncs-major-1-2025",
+   "name": "FNCS Major 1",
+   "series": "FNCS",
+   "era": "fncs-2025",
+   "year": 2025,
+   "chapter": null,
+   "season": null,
+   "category": "fncs",
+   "mode": "trio",
+   "regions": [
+    "NAW",
+    "NAC",
+    "EU",
+    "BR",
+    "ASIA",
+    "OCE",
+    "ME"
+   ],
+   "platform": null,
+   "host": "epic",
+   "start_date": "2025-02-15",
+   "end_date": "2025-02-16",
+   "time_zone": null,
+   "event_status": "Completed",
+   "format": null,
+   "venue": "Online",
+   "region_note": null,
+   "na_structure": "NAC + NAW (NAW back as its own region); NAC + NAW",
+   "date_text": null,
+   "prize_text": null,
+   "prize_breakdown": [
+    {
+     "label": "Grand Finals",
+     "region": "NAC",
+     "amount": 562500,
+     "currency": "USD"
+    },
+    {
+     "label": "Grand Finals",
+     "region": "NAW",
+     "amount": 180000,
+     "currency": "USD"
+    }
+   ],
+   "results_text": null,
+   "stages": [
+    {
+     "id": "grand-finals-eu",
+     "name": "Grand Finals",
+     "kind": "final",
+     "start_date": "2025-02-15",
+     "end_date": "2025-02-16",
+     "regions": [
+      "EU"
+     ],
+     "notes": "Status: verified; group-stage dates unavailable"
+    },
+    {
+     "id": "grand-finals-nac",
+     "name": "Grand Finals",
+     "kind": "final",
+     "start_date": "2025-02-15",
+     "end_date": "2025-02-16",
+     "regions": [
+      "NAC"
+     ],
+     "notes": "Status: verified"
+    },
+    {
+     "id": "grand-finals-naw",
+     "name": "Grand Finals",
+     "kind": "final",
+     "start_date": "2025-02-15",
+     "end_date": "2025-02-16",
+     "regions": [
+      "NAW"
+     ],
+     "notes": "Status: verified"
+    },
+    {
+     "id": "grand-finals-br",
+     "name": "Grand Finals",
+     "kind": "final",
+     "start_date": "2025-02-15",
+     "end_date": "2025-02-16",
+     "regions": [
+      "BR"
+     ],
+     "notes": "Status: verified"
+    },
+    {
+     "id": "grand-finals-asia",
+     "name": "Grand Finals",
+     "kind": "final",
+     "start_date": "2025-02-15",
+     "end_date": "2025-02-16",
+     "regions": [
+      "ASIA"
+     ],
+     "notes": "Status: verified"
+    },
+    {
+     "id": "grand-finals-me",
+     "name": "Grand Finals",
+     "kind": "final",
+     "start_date": "2025-02-15",
+     "end_date": "2025-02-16",
+     "regions": [
+      "ME"
+     ],
+     "notes": "Status: verified"
+    }
+   ],
+   "results": [
+    {
+     "stage": "Grand Finals",
+     "region": "EU",
+     "placement": 1,
+     "players": [
+      "vic0 / Veno / Flickzy"
+     ],
+     "team": null,
+     "points": 673,
+     "earnings": null,
+     "currency": "USD"
+    },
+    {
+     "stage": "Grand Finals",
+     "region": "NAC",
+     "placement": 1,
+     "players": [
+      "Ajerss / Acorn / Pollo"
+     ],
+     "team": null,
+     "points": 922,
+     "earnings": null,
+     "currency": "USD"
+    },
+    {
+     "stage": "Grand Finals",
+     "region": "NAW",
+     "placement": 1,
+     "players": [
+      "Bacca / Parz / PXMP"
+     ],
+     "team": null,
+     "points": 852,
+     "earnings": null,
+     "currency": "USD"
+    },
+    {
+     "stage": "Grand Finals",
+     "region": "BR",
+     "placement": 1,
+     "players": [
+      "Fazer / Phzin / K1nG"
+     ],
+     "team": null,
+     "points": null,
+     "earnings": null,
+     "currency": "USD"
+    },
+    {
+     "stage": "Grand Finals",
+     "region": "ASIA",
+     "placement": 1,
+     "players": [
+      "Rise / Yuma / Koyota"
+     ],
+     "team": null,
+     "points": null,
+     "earnings": null,
+     "currency": "USD"
+    },
+    {
+     "stage": "Grand Finals",
+     "region": "ME",
+     "placement": 1,
+     "players": [
+      "5aald / FKS / Hero"
+     ],
+     "team": null,
+     "points": null,
+     "earnings": null,
+     "currency": "USD"
+    }
+   ],
+   "prize_pool": null,
+   "cosmetic_rewards": [],
+   "qualification": null,
+   "notes": null,
+   "conflicts": [
+    {
+     "kind": "source",
+     "text": "2025 Major 2 OCE: Liquipedia and Wikipedia say Resignz/alex/Anon. Esports Insider says Danath/Mace/Skits. Unresolved.",
+     "ref": "tournaments_2022_2026_notes.md #5"
+    }
+   ],
+   "sources": [
+    {
+     "url": "https://www.dexerto.com/fortnite/fortnite-fncs-global-championship-2025-2892265/",
+     "label": null,
+     "kind": "archive",
+     "checked": null
+    },
+    {
+     "url": "https://www.sportskeeda.com/fortnite/fortnite-fncs-2025-major-1-grand-finals-na-eu-region-results",
+     "label": null,
+     "kind": "archive",
+     "checked": null
+    },
+    {
+     "url": "https://www.esportsearnings.com/tournaments/72732-fncs-major-1-2025-grand-finals-na-west",
+     "label": null,
+     "kind": "archive",
+     "checked": null
+    },
+    {
+     "url": "https://en.wikipedia.org/wiki/Competitive_Fortnite_records_and_statistics",
+     "label": null,
+     "kind": "archive",
+     "checked": null
+    }
+   ],
+   "verified": "verified",
+   "import_ref": "tournaments_2022_2026.csv rows 77,78,79,80,81,82"
+  },
+  {
+   "id": "fncs-major-2-2025",
+   "name": "FNCS Major 2",
+   "series": "FNCS",
+   "era": "fncs-2025",
+   "year": 2025,
+   "chapter": null,
+   "season": null,
+   "category": "fncs",
+   "mode": "trio",
+   "regions": [
+    "NAW",
+    "NAC",
+    "EU",
+    "BR",
+    "ASIA",
+    "OCE",
+    "ME"
+   ],
+   "platform": null,
+   "host": "epic",
+   "start_date": "2025-04-26",
+   "end_date": "2025-04-27",
+   "time_zone": null,
+   "event_status": "Completed",
+   "format": null,
+   "venue": "Online",
+   "region_note": null,
+   "na_structure": "NAC + NAW",
+   "date_text": null,
+   "prize_text": null,
+   "prize_breakdown": [
+    {
+     "label": "Grand Finals",
+     "region": "EU",
+     "amount": 816000,
+     "currency": "USD"
+    },
+    {
+     "label": "Grand Finals",
+     "region": "BR",
+     "amount": 180000,
+     "currency": "USD"
+    },
+    {
+     "label": "Grand Finals",
+     "region": "ASIA",
+     "amount": 90000,
+     "currency": "USD"
+    },
+    {
+     "label": "Grand Finals",
+     "region": "ME",
+     "amount": 90000,
+     "currency": "USD"
+    }
+   ],
+   "results_text": null,
+   "stages": [
+    {
+     "id": "grand-finals-eu",
+     "name": "Grand Finals",
+     "kind": "final",
+     "start_date": "2025-04-26",
+     "end_date": "2025-04-27",
+     "regions": [
+      "EU"
+     ],
+     "notes": "Status: verified"
+    },
+    {
+     "id": "grand-finals-nac",
+     "name": "Grand Finals",
+     "kind": "final",
+     "start_date": "2025-04-26",
+     "end_date": "2025-04-27",
+     "regions": [
+      "NAC"
+     ],
+     "notes": "Status: verified"
+    },
+    {
+     "id": "grand-finals-naw",
+     "name": "Grand Finals",
+     "kind": "final",
+     "start_date": "2025-04-26",
+     "end_date": "2025-04-27",
+     "regions": [
+      "NAW"
+     ],
+     "notes": "Status: verified"
+    },
+    {
+     "id": "grand-finals-br",
+     "name": "Grand Finals",
+     "kind": "final",
+     "start_date": "2025-04-26",
+     "end_date": "2025-04-27",
+     "regions": [
+      "BR"
+     ],
+     "notes": "Status: verified"
+    },
+    {
+     "id": "grand-finals-asia",
+     "name": "Grand Finals",
+     "kind": "final",
+     "start_date": "2025-04-26",
+     "end_date": "2025-04-27",
+     "regions": [
+      "ASIA"
+     ],
+     "notes": "Status: verified"
+    },
+    {
+     "id": "grand-finals-me",
+     "name": "Grand Finals",
+     "kind": "final",
+     "start_date": "2025-04-26",
+     "end_date": "2025-04-27",
+     "regions": [
+      "ME"
+     ],
+     "notes": "Status: verified"
+    }
+   ],
+   "results": [
+    {
+     "stage": "Grand Finals",
+     "region": "EU",
+     "placement": 1,
+     "players": [
+      "Vanyak3kk / MariusCOW / Pixie"
+     ],
+     "team": null,
+     "points": 706,
+     "earnings": null,
+     "currency": "USD"
+    },
+    {
+     "stage": "Grand Finals",
+     "region": "NAC",
+     "placement": 1,
+     "players": [
+      "Peterbot / Cold / Ritual"
+     ],
+     "team": null,
+     "points": null,
+     "earnings": null,
+     "currency": "USD"
+    },
+    {
+     "stage": "Grand Finals",
+     "region": "NAW",
+     "placement": 1,
+     "players": [
+      "Ark / Sxhool / Salko"
+     ],
+     "team": null,
+     "points": 776,
+     "earnings": null,
+     "currency": "USD"
+    },
+    {
+     "stage": "Grand Finals",
+     "region": "BR",
+     "placement": 1,
+     "players": [
+      "Stryker / Tisco / Cadu"
+     ],
+     "team": null,
+     "points": null,
+     "earnings": null,
+     "currency": "USD"
+    },
+    {
+     "stage": "Grand Finals",
+     "region": "ASIA",
+     "placement": 1,
+     "players": [
+      "Raito / Razl / Kimkana"
+     ],
+     "team": null,
+     "points": null,
+     "earnings": null,
+     "currency": "USD"
+    },
+    {
+     "stage": "Grand Finals",
+     "region": "ME",
+     "placement": 1,
+     "players": [
+      "5aald / FKS / Hero"
+     ],
+     "team": null,
+     "points": null,
+     "earnings": null,
+     "currency": "USD"
+    }
+   ],
+   "prize_pool": null,
+   "cosmetic_rewards": [],
+   "qualification": null,
+   "notes": null,
+   "conflicts": [
+    {
+     "kind": "source",
+     "text": "2025 Major 2 OCE: Liquipedia and Wikipedia say Resignz/alex/Anon. Esports Insider says Danath/Mace/Skits. Unresolved.",
+     "ref": "tournaments_2022_2026_notes.md #5"
+    }
+   ],
+   "sources": [
+    {
+     "url": "https://www.esportsearnings.com/tournaments/72824-fncs-major-2-2025-grand-finals-europe",
+     "label": null,
+     "kind": "archive",
+     "checked": null
+    },
+    {
+     "url": "https://esportsinsider.com/2025/04/fncs-major-2-grand-final-results-2025",
+     "label": null,
+     "kind": "archive",
+     "checked": null
+    },
+    {
+     "url": "https://esports.gg/news/fortnite/fncs-major-2-2025-grand-finals-live-results-and-leaderboard/",
+     "label": null,
+     "kind": "archive",
+     "checked": null
+    },
+    {
+     "url": "https://liquipedia.net/fortnite/S-Tier_Tournaments",
+     "label": null,
+     "kind": "archive",
+     "checked": null
+    },
+    {
+     "url": "https://fortnitetracker.com/article/2361/who-won-the-fncs-major-2-grand-finals",
+     "label": null,
+     "kind": "tracker",
+     "checked": null
+    }
+   ],
+   "verified": "verified",
+   "import_ref": "tournaments_2022_2026.csv rows 84,85,86,87,88,89"
+  },
+  {
+   "id": "fncs-pro-am-2025",
+   "name": "FNCS Pro-Am 2025",
+   "series": "FNCS",
+   "era": "fncs-2025",
+   "year": 2025,
+   "chapter": null,
+   "season": null,
+   "category": "fncs",
+   "mode": "duo",
+   "regions": [],
+   "platform": null,
+   "host": "epic",
+   "start_date": "2025-05-10",
+   "end_date": "2025-05-10",
+   "time_zone": null,
+   "event_status": "Completed",
+   "format": null,
+   "venue": "Galen Center Los Angeles",
+   "region_note": "n/a (invitational)",
+   "na_structure": null,
+   "date_text": null,
+   "prize_text": null,
+   "prize_breakdown": [],
+   "results_text": null,
+   "stages": [
+    {
+     "id": "lan",
+     "name": "LAN",
+     "kind": "other",
+     "start_date": "2025-05-10",
+     "end_date": "2025-05-10",
+     "regions": [],
+     "notes": "Status: partly verified; from earlier pass"
+    }
+   ],
+   "results": [
+    {
+     "stage": "LAN",
+     "region": null,
+     "placement": 1,
+     "players": [
+      "Peterbot",
+      "AussieAntics"
+     ],
+     "team": null,
+     "points": null,
+     "earnings": null,
+     "currency": "USD"
+    }
+   ],
+   "prize_pool": {
+    "amount": 500000,
+    "currency": "USD"
+   },
+   "cosmetic_rewards": [],
+   "qualification": null,
+   "notes": null,
+   "conflicts": [],
+   "sources": [
+    {
+     "url": "https://fortnite.gorilla-team.jp/en/fncs.html",
+     "label": null,
+     "kind": "archive",
+     "checked": null
+    }
+   ],
+   "verified": "partial",
+   "import_ref": "tournaments_2022_2026.csv rows 98"
+  },
+  {
+   "id": "fncs-major-3-2025",
+   "name": "FNCS Major 3",
+   "series": "FNCS",
+   "era": "fncs-2025",
+   "year": 2025,
+   "chapter": null,
+   "season": null,
+   "category": "fncs",
+   "mode": "trio",
+   "regions": [
+    "NAW",
+    "NAC",
+    "EU",
+    "BR",
+    "ASIA",
+    "OCE",
+    "ME"
+   ],
+   "platform": null,
+   "host": "epic",
+   "start_date": "2025-08-02",
+   "end_date": "2025-08-03",
+   "time_zone": null,
+   "event_status": "Completed",
+   "format": null,
+   "venue": "Online",
+   "region_note": null,
+   "na_structure": "NAC + NAW",
+   "date_text": null,
+   "prize_text": null,
+   "prize_breakdown": [
+    {
+     "label": "Grand Finals",
+     "region": "NAC",
+     "amount": 562500,
+     "currency": "USD"
+    },
+    {
+     "label": "Grand Finals",
+     "region": "ME",
+     "amount": 90000,
+     "currency": "USD"
+    },
+    {
+     "label": "Grand Finals",
+     "region": "OCE",
+     "amount": 90000,
+     "currency": "USD"
+    }
+   ],
+   "results_text": null,
+   "stages": [
+    {
+     "id": "grand-finals-nac",
+     "name": "Grand Finals",
+     "kind": "final",
+     "start_date": "2025-08-02",
+     "end_date": "2025-08-03",
+     "regions": [
+      "NAC"
+     ],
+     "notes": "Status: verified"
+    },
+    {
+     "id": "grand-finals-me",
+     "name": "Grand Finals",
+     "kind": "final",
+     "start_date": "2025-08-02",
+     "end_date": "2025-08-03",
+     "regions": [
+      "ME"
+     ],
+     "notes": "Status: verified"
+    },
+    {
+     "id": "grand-finals-oce",
+     "name": "Grand Finals",
+     "kind": "final",
+     "start_date": "2025-08-02",
+     "end_date": "2025-08-03",
+     "regions": [
+      "OCE"
+     ],
+     "notes": "Status: verified"
+    },
+    {
+     "id": "grand-finals-eu",
+     "name": "Grand Finals",
+     "kind": "final",
+     "start_date": null,
+     "end_date": null,
+     "regions": [
+      "EU"
+     ],
+     "notes": "Status: partly verified"
+    },
+    {
+     "id": "grand-finals-naw",
+     "name": "Grand Finals",
+     "kind": "final",
+     "start_date": null,
+     "end_date": null,
+     "regions": [
+      "NAW"
+     ],
+     "notes": "Status: partly verified"
+    },
+    {
+     "id": "grand-finals-br",
+     "name": "Grand Finals",
+     "kind": "final",
+     "start_date": null,
+     "end_date": null,
+     "regions": [
+      "BR"
+     ],
+     "notes": "Status: partly verified"
+    },
+    {
+     "id": "grand-finals-asia",
+     "name": "Grand Finals",
+     "kind": "final",
+     "start_date": null,
+     "end_date": null,
+     "regions": [
+      "ASIA"
+     ],
+     "notes": "Status: partly verified"
+    }
+   ],
+   "results": [
+    {
+     "stage": "Grand Finals",
+     "region": "NAC",
+     "placement": 1,
+     "players": [
+      "Peterbot / Cold / Ritual"
+     ],
+     "team": null,
+     "points": null,
+     "earnings": null,
+     "currency": "USD"
+    },
+    {
+     "stage": "Grand Finals",
+     "region": "ME",
+     "placement": 1,
+     "players": [
+      "Balor / Adapter / Mansour"
+     ],
+     "team": null,
+     "points": null,
+     "earnings": null,
+     "currency": "USD"
+    },
+    {
+     "stage": "Grand Finals",
+     "region": "OCE",
+     "placement": 1,
+     "players": [
+      "Resignz / alex / Anon"
+     ],
+     "team": null,
+     "points": null,
+     "earnings": null,
+     "currency": "USD"
+    },
+    {
+     "stage": "Grand Finals",
+     "region": "EU",
+     "placement": 1,
+     "players": [
+      "Tjino / PabloWingu / Fredoxie"
+     ],
+     "team": null,
+     "points": null,
+     "earnings": null,
+     "currency": "USD"
+    },
+    {
+     "stage": "Grand Finals",
+     "region": "NAW",
+     "placement": 1,
+     "players": [
+      "Bacca / Parz / PXMP"
+     ],
+     "team": null,
+     "points": null,
+     "earnings": null,
+     "currency": "USD"
+    },
+    {
+     "stage": "Grand Finals",
+     "region": "BR",
+     "placement": 1,
+     "players": [
+      "Wey / Gabzera / Scarpa"
+     ],
+     "team": null,
+     "points": null,
+     "earnings": null,
+     "currency": "USD"
+    },
+    {
+     "stage": "Grand Finals",
+     "region": "ASIA",
+     "placement": 1,
+     "players": [
+      "Yuma / Koyota / Rise"
+     ],
+     "team": null,
+     "points": null,
+     "earnings": null,
+     "currency": "USD"
+    }
+   ],
+   "prize_pool": null,
+   "cosmetic_rewards": [],
+   "qualification": null,
+   "notes": null,
+   "conflicts": [
+    {
+     "kind": "source",
+     "text": "2025 Major 2 OCE: Liquipedia and Wikipedia say Resignz/alex/Anon. Esports Insider says Danath/Mace/Skits. Unresolved.",
+     "ref": "tournaments_2022_2026_notes.md #5"
+    }
+   ],
+   "sources": [
+    {
+     "url": "https://liquipedia.net/fortnite/S-Tier_Tournaments",
+     "label": null,
+     "kind": "archive",
+     "checked": null
+    },
+    {
+     "url": "https://en.wikipedia.org/wiki/Competitive_Fortnite_records_and_statistics",
+     "label": null,
+     "kind": "archive",
+     "checked": null
+    }
+   ],
+   "verified": "partial",
+   "import_ref": "tournaments_2022_2026.csv rows 91,92,93,94,95,96,97"
+  },
+  {
+   "id": "fncs-global-championship-2025",
+   "name": "FNCS Global Championship 2025",
+   "series": "FNCS",
+   "era": "fncs-2025",
+   "year": 2025,
+   "chapter": null,
+   "season": null,
+   "category": "fncs",
+   "mode": "trio",
+   "regions": [
+    "NAW",
+    "NAC",
+    "EU",
+    "BR",
+    "ASIA",
+    "OCE",
+    "ME"
+   ],
+   "platform": null,
+   "host": "epic",
+   "start_date": "2025-09-06",
+   "end_date": "2025-09-07",
+   "time_zone": null,
+   "event_status": "Completed",
+   "format": null,
+   "venue": "LDLC Arena Lyon-Décines",
+   "region_note": null,
+   "na_structure": "NAC + NAW",
+   "date_text": null,
+   "prize_text": null,
+   "prize_breakdown": [],
+   "results_text": null,
+   "stages": [
+    {
+     "id": "lan-final",
+     "name": "LAN Final",
+     "kind": "final",
+     "start_date": "2025-09-06",
+     "end_date": "2025-09-07",
+     "regions": [
+      "EU",
+      "NAC",
+      "NAW",
+      "BR",
+      "ASIA",
+      "OCE",
+      "ME"
+     ],
+     "notes": "Status: verified; 33 trios; 12 matches"
+    }
+   ],
+   "results": [
+    {
+     "stage": "LAN Final",
+     "region": null,
+     "placement": 1,
+     "players": [
+      "Merstach / Queasy / SwizzY"
+     ],
+     "team": null,
+     "points": 697,
+     "earnings": null,
+     "currency": "USD"
+    }
+   ],
+   "prize_pool": {
+    "amount": 2000000,
+    "currency": "USD"
+   },
+   "cosmetic_rewards": [],
+   "qualification": null,
+   "notes": null,
+   "conflicts": [],
+   "sources": [
+    {
+     "url": "https://fortnite.gorilla-team.jp/en/fncs.html",
+     "label": null,
+     "kind": "archive",
+     "checked": null
+    }
+   ],
+   "verified": "verified",
+   "import_ref": "tournaments_2022_2026.csv rows 99"
+  },
+  {
+   "id": "reload-elite-series-2026-q1",
+   "name": "Reload Elite Series 2026 Q1",
+   "series": null,
+   "era": "fncs-2026",
+   "year": 2026,
+   "chapter": null,
+   "season": null,
+   "category": "special",
+   "mode": "duo",
+   "regions": [
+    "NAC",
+    "EU",
+    "BR",
+    "ASIA",
+    "ME"
+   ],
+   "platform": null,
+   "host": "epic",
+   "start_date": "2026-01-08",
+   "end_date": "2026-02-07",
+   "time_zone": null,
+   "event_status": "Completed",
+   "format": null,
+   "venue": "Online",
+   "region_note": "same",
+   "na_structure": "NAC + NAW",
+   "date_text": null,
+   "prize_text": null,
+   "prize_breakdown": [
+    {
+     "label": "Finals",
+     "region": "EU",
+     "amount": 122000,
+     "currency": "USD"
+    },
+    {
+     "label": "Finals",
+     "region": "NAC",
+     "amount": 78500,
+     "currency": "USD"
+    },
+    {
+     "label": "Finals",
+     "region": "BR",
+     "amount": 28300,
+     "currency": "USD"
+    },
+    {
+     "label": "Finals",
+     "region": "ASIA",
+     "amount": 14700,
+     "currency": "USD"
+    },
+    {
+     "label": "Finals",
+     "region": "ME",
+     "amount": 14700,
+     "currency": "USD"
+    }
+   ],
+   "results_text": null,
+   "stages": [
+    {
+     "id": "opens-play-ins-heats",
+     "name": "Opens / Play-Ins / Heats",
+     "kind": "qualifier",
+     "start_date": "2026-01-08",
+     "end_date": "2026-01-08",
+     "regions": [],
+     "notes": "Status: unverified; opens Jan 8 & 16; play-ins Jan 23 & 28 (low-reliability source)"
+    },
+    {
+     "id": "finals-eu",
+     "name": "Finals",
+     "kind": "final",
+     "start_date": "2026-02-07",
+     "end_date": "2026-02-07",
+     "regions": [
+      "EU"
+     ],
+     "notes": "Status: verified"
+    },
+    {
+     "id": "finals-nac",
+     "name": "Finals",
+     "kind": "final",
+     "start_date": "2026-02-07",
+     "end_date": "2026-02-07",
+     "regions": [
+      "NAC"
+     ],
+     "notes": "Status: verified; games ran into Feb 8 UTC"
+    },
+    {
+     "id": "finals-br",
+     "name": "Finals",
+     "kind": "final",
+     "start_date": "2026-02-07",
+     "end_date": "2026-02-07",
+     "regions": [
+      "BR"
+     ],
+     "notes": "Status: verified"
+    },
+    {
+     "id": "finals-asia",
+     "name": "Finals",
+     "kind": "final",
+     "start_date": "2026-02-07",
+     "end_date": "2026-02-07",
+     "regions": [
+      "ASIA"
+     ],
+     "notes": "Status: verified"
+    },
+    {
+     "id": "finals-me",
+     "name": "Finals",
+     "kind": "final",
+     "start_date": "2026-02-07",
+     "end_date": "2026-02-07",
+     "regions": [
+      "ME"
+     ],
+     "notes": "Status: partly verified"
+    }
+   ],
+   "results": [
+    {
+     "stage": "Finals",
+     "region": "EU",
+     "placement": 1,
+     "players": [
+      "shxrk",
+      "t3eny"
+     ],
+     "team": null,
+     "points": 391,
+     "earnings": null,
+     "currency": "USD"
+    },
+    {
+     "stage": "Finals",
+     "region": "NAC",
+     "placement": 1,
+     "players": [
+      "Cold",
+      "Rapid"
+     ],
+     "team": null,
+     "points": null,
+     "earnings": null,
+     "currency": "USD"
+    },
+    {
+     "stage": "Finals",
+     "region": "BR",
+     "placement": 1,
+     "players": [
+      "916Gon",
+      "Night"
+     ],
+     "team": null,
+     "points": null,
+     "earnings": null,
+     "currency": "USD"
+    },
+    {
+     "stage": "Finals",
+     "region": "ASIA",
+     "placement": 1,
+     "players": [
+      "yuma",
+      "Koyota"
+     ],
+     "team": null,
+     "points": 359,
+     "earnings": null,
+     "currency": "USD"
+    },
+    {
+     "stage": "Finals",
+     "region": "ME",
+     "placement": 1,
+     "players": [
+      "5aald",
+      "Mshary"
+     ],
+     "team": null,
+     "points": 349,
+     "earnings": null,
+     "currency": "USD"
+    }
+   ],
+   "prize_pool": null,
+   "cosmetic_rewards": [],
+   "qualification": null,
+   "notes": null,
+   "conflicts": [
+    {
+     "kind": "gap",
+     "text": "Reload Elite Series 2026: Q1 winners found for EU, NAC, BR, ASIA and ME only; NAW and OCE unconfirmed. Q2 winners found for EU and ME only. Open, play-in and heat dates come only from Grokipedia, so they are unverified. No Reload Elite Series was found in 2025.",
+     "ref": "tournaments_2022_2026_notes.md #8"
+    }
+   ],
+   "sources": [
+    {
+     "url": "https://grokipedia.com/page/reload-elite-series-2026",
+     "label": null,
+     "kind": "archive",
+     "checked": null
+    },
+    {
+     "url": "https://liquipedia.net/fortnite/Reload_Elite_Series/2026/Qualifier_1/Europe",
+     "label": null,
+     "kind": "archive",
+     "checked": null
+    },
+    {
+     "url": "https://liquipedia.net/fortnite/Reload_Elite_Series/2026/Qualifier_1/North_America_Central",
+     "label": null,
+     "kind": "archive",
+     "checked": null
+    },
+    {
+     "url": "https://liquipedia.net/fortnite/Reload_Elite_Series/2026/Qualifier_1/Brazil",
+     "label": null,
+     "kind": "archive",
+     "checked": null
+    },
+    {
+     "url": "https://liquipedia.net/fortnite/Reload_Elite_Series/2026/Qualifier_1/Asia",
+     "label": null,
+     "kind": "archive",
+     "checked": null
+    },
+    {
+     "url": "https://liquipedia.net/fortnite/Reload_Elite_Series/2026/Qualifier_1/Middle_East/Finals",
+     "label": null,
+     "kind": "archive",
+     "checked": null
+    }
+   ],
+   "verified": "partial",
+   "import_ref": "tournaments_2022_2026.csv rows 101,102,103,104,105,106"
+  },
+  {
+   "id": "fncs-trial-2026",
+   "name": "FNCS Trial",
+   "series": "FNCS",
+   "era": "fncs-2026",
+   "year": 2026,
+   "chapter": null,
+   "season": null,
+   "category": "fncs",
+   "mode": "duo",
+   "regions": [
+    "NAW",
+    "NAC",
+    "EU",
+    "BR",
+    "ASIA",
+    "OCE",
+    "ME"
+   ],
+   "platform": null,
+   "host": "epic",
+   "start_date": "2026-01-31",
+   "end_date": "2026-01-31",
+   "time_zone": null,
+   "event_status": "Completed",
+   "format": null,
+   "venue": "Online",
+   "region_note": null,
+   "na_structure": "NAC + NAW",
+   "date_text": null,
+   "prize_text": null,
+   "prize_breakdown": [],
+   "results_text": null,
+   "stages": [
+    {
+     "id": "seeding-event-single-session",
+     "name": "Seeding event (single session)",
+     "kind": "other",
+     "start_date": "2026-01-31",
+     "end_date": "2026-01-31",
+     "regions": [
+      "EU",
+      "NAC",
+      "NAW",
+      "BR",
+      "ASIA",
+      "OCE",
+      "ME"
+     ],
+     "notes": "Status: verified"
+    }
+   ],
+   "results": [],
+   "prize_pool": null,
+   "cosmetic_rewards": [],
+   "qualification": null,
+   "notes": null,
+   "conflicts": [],
+   "sources": [
+    {
+     "url": "https://www.fortnite.com/competitive/events/S39_FNCSDivisionalCupTrial",
+     "label": null,
+     "kind": "epic",
+     "checked": null
+    }
+   ],
+   "verified": "verified",
+   "import_ref": "tournaments_2022_2026.csv rows 100"
+  },
+  {
+   "id": "reload-elite-series-2026-q2",
+   "name": "Reload Elite Series 2026 Q2",
+   "series": null,
+   "era": "fncs-2026",
+   "year": 2026,
+   "chapter": null,
+   "season": null,
+   "category": "special",
+   "mode": "duo",
+   "regions": [
+    "EU",
+    "ME"
+   ],
+   "platform": null,
+   "host": "epic",
+   "start_date": "2026-03-01",
+   "end_date": "2026-03-01",
+   "time_zone": null,
+   "event_status": "Completed",
+   "format": null,
+   "venue": "Online",
+   "region_note": "unavailable",
+   "na_structure": "NAC + NAW",
+   "date_text": null,
+   "prize_text": null,
+   "prize_breakdown": [
+    {
+     "label": "Finals",
+     "region": "EU",
+     "amount": 122000,
+     "currency": "USD"
+    },
+    {
+     "label": "Finals",
+     "region": "ME",
+     "amount": 14700,
+     "currency": "USD"
+    }
+   ],
+   "results_text": null,
+   "stages": [
+    {
+     "id": "finals-eu",
+     "name": "Finals",
+     "kind": "final",
+     "start_date": "2026-03-01",
+     "end_date": "2026-03-01",
+     "regions": [
+      "EU"
+     ],
+     "notes": "Status: partly verified; EU Heat 1 on Feb 27; other regions' winners unavailable"
+    },
+    {
+     "id": "finals-me",
+     "name": "Finals",
+     "kind": "final",
+     "start_date": "2026-03-01",
+     "end_date": "2026-03-01",
+     "regions": [
+      "ME"
+     ],
+     "notes": "Status: partly verified"
+    }
+   ],
+   "results": [
+    {
+     "stage": "Finals",
+     "region": "EU",
+     "placement": 1,
+     "players": [
+      "shxrk",
+      "t3eny"
+     ],
+     "team": null,
+     "points": 405,
+     "earnings": null,
+     "currency": "USD"
+    },
+    {
+     "stage": "Finals",
+     "region": "ME",
+     "placement": 1,
+     "players": [
+      "Snowvaks",
+      "Henchman"
+     ],
+     "team": null,
+     "points": 412,
+     "earnings": null,
+     "currency": "USD"
+    }
+   ],
+   "prize_pool": null,
+   "cosmetic_rewards": [],
+   "qualification": null,
+   "notes": null,
+   "conflicts": [
+    {
+     "kind": "gap",
+     "text": "Reload Elite Series 2026: Q1 winners found for EU, NAC, BR, ASIA and ME only; NAW and OCE unconfirmed. Q2 winners found for EU and ME only. Open, play-in and heat dates come only from Grokipedia, so they are unverified. No Reload Elite Series was found in 2025.",
+     "ref": "tournaments_2022_2026_notes.md #8"
+    }
+   ],
+   "sources": [
+    {
+     "url": "https://liquipedia.net/fortnite/Reload_Elite_Series/2026/Qualifier_2/Europe/Finals",
+     "label": null,
+     "kind": "archive",
+     "checked": null
+    },
+    {
+     "url": "https://liquipedia.net/fortnite/Reload_Elite_Series/2026/Qualifier_2/Middle_East/Finals",
+     "label": null,
+     "kind": "archive",
+     "checked": null
+    }
+   ],
+   "verified": "partial",
+   "import_ref": "tournaments_2022_2026.csv rows 107,108"
+  },
+  {
+   "id": "fncs-major-1-2026",
+   "name": "FNCS Major 1",
+   "series": "FNCS",
+   "era": "fncs-2026",
+   "year": 2026,
+   "chapter": null,
+   "season": null,
+   "category": "fncs",
+   "mode": "duo",
+   "regions": [
+    "NAW",
+    "NAC",
+    "EU",
+    "BR",
+    "ASIA",
+    "OCE",
+    "ME"
+   ],
+   "platform": null,
+   "host": "epic",
+   "start_date": "2026-04-06",
+   "end_date": "2026-04-21",
+   "time_zone": null,
+   "event_status": "Completed",
+   "format": null,
+   "venue": "Online",
+   "region_note": null,
+   "na_structure": "NAC + NAW",
+   "date_text": null,
+   "prize_text": null,
+   "prize_breakdown": [],
+   "results_text": null,
+   "stages": [
+    {
+     "id": "play-ins-heats-lcq",
+     "name": "Play-Ins / Heats / LCQ",
+     "kind": "qualifier",
+     "start_date": "2026-04-06",
+     "end_date": "2026-04-21",
+     "regions": [
+      "EU",
+      "NAC",
+      "NAW",
+      "BR",
+      "ASIA",
+      "OCE",
+      "ME"
+     ],
+     "notes": "Status: verified; Play-Ins Apr 6-7; Heats Apr 17-19; LCQ Apr 20-21; Second Chance Apr 28-29"
+    }
+   ],
+   "results": [],
+   "prize_pool": null,
+   "cosmetic_rewards": [],
+   "qualification": null,
+   "notes": null,
+   "conflicts": [],
+   "sources": [
+    {
+     "url": "https://fortnite.gorilla-team.jp/en/fncs.html",
+     "label": null,
+     "kind": "archive",
+     "checked": null
+    }
+   ],
+   "verified": "verified",
+   "import_ref": "tournaments_2022_2026.csv rows 109"
+  },
+  {
+   "id": "fncs-major-1-summit-2026",
+   "name": "FNCS Major 1 Summit",
+   "series": "FNCS",
+   "era": "fncs-2026",
+   "year": 2026,
+   "chapter": null,
+   "season": null,
+   "category": "fncs",
+   "mode": "duo",
+   "regions": [
+    "NAW",
+    "NAC",
+    "EU",
+    "BR",
+    "ASIA",
+    "OCE",
+    "ME"
+   ],
+   "platform": null,
+   "host": "epic",
+   "start_date": "2026-05-29",
+   "end_date": "2026-05-31",
+   "time_zone": null,
+   "event_status": "Completed",
+   "format": null,
+   "venue": "PSD Bank Dome Düsseldorf",
+   "region_note": null,
+   "na_structure": "NAC + NAW",
+   "date_text": null,
+   "prize_text": null,
+   "prize_breakdown": [],
+   "results_text": null,
+   "stages": [
+    {
+     "id": "lan",
+     "name": "LAN",
+     "kind": "other",
+     "start_date": "2026-05-29",
+     "end_date": "2026-05-31",
+     "regions": [
+      "EU",
+      "NAC",
+      "NAW",
+      "BR",
+      "ASIA",
+      "OCE",
+      "ME"
+     ],
+     "notes": "Status: partly verified; 75 duos; top 15 to Globals; launch roadmap said $1M (note 7)"
+    }
+   ],
+   "results": [
+    {
+     "stage": "LAN",
+     "region": null,
+     "placement": 1,
+     "players": [
+      "vic0",
+      "Malibuca"
+     ],
+     "team": null,
+     "points": 406,
+     "earnings": null,
+     "currency": "USD"
+    }
+   ],
+   "prize_pool": {
+    "amount": 1300000,
+    "currency": "USD"
+   },
+   "cosmetic_rewards": [],
+   "qualification": null,
+   "notes": null,
+   "conflicts": [
+    {
+     "kind": "source",
+     "text": "2026 Summit prize pool: the launch roadmap said $1M. $1.3M comes from the earlier pass; GameRiv says the Summit was expanded after a controversy.",
+     "ref": "tournaments_2022_2026_notes.md #7"
+    }
+   ],
+   "sources": [
+    {
+     "url": "https://fortnite.gorilla-team.jp/en/fncs.html",
+     "label": null,
+     "kind": "archive",
+     "checked": null
+    }
+   ],
+   "verified": "partial",
+   "import_ref": "tournaments_2022_2026.csv rows 111"
+  },
+  {
+   "id": "fncs-major-2-2026",
+   "name": "FNCS Major 2",
+   "series": "FNCS",
+   "era": "fncs-2026",
+   "year": 2026,
+   "chapter": null,
+   "season": null,
+   "category": "fncs",
+   "mode": "duo",
+   "regions": [
+    "NAW",
+    "NAC",
+    "EU",
+    "BR",
+    "ASIA",
+    "OCE",
+    "ME"
+   ],
+   "platform": null,
+   "host": "epic",
+   "start_date": "2026-07-18",
+   "end_date": "2026-08-02",
+   "time_zone": null,
+   "event_status": "Completed",
+   "format": null,
+   "venue": "Online",
+   "region_note": null,
+   "na_structure": "NAC + NAW",
+   "date_text": null,
+   "prize_text": null,
+   "prize_breakdown": [],
+   "results_text": null,
+   "stages": [
+    {
+     "id": "play-ins-heats-lcq",
+     "name": "Play-Ins / Heats / LCQ",
+     "kind": "qualifier",
+     "start_date": "2026-07-18",
+     "end_date": "2026-07-28",
+     "regions": [
+      "EU",
+      "NAC",
+      "NAW",
+      "BR",
+      "ASIA",
+      "OCE",
+      "ME"
+     ],
+     "notes": "Status: partly verified; Play-Ins Jul 18-19; Heats Jul 24-26; LCQ Jul 27-28"
+    },
+    {
+     "id": "finals",
+     "name": "Finals",
+     "kind": "final",
+     "start_date": "2026-08-01",
+     "end_date": "2026-08-02",
+     "regions": [
+      "EU",
+      "NAC",
+      "NAW",
+      "BR",
+      "ASIA",
+      "OCE",
+      "ME"
+     ],
+     "notes": "Status: verified"
+    }
+   ],
+   "results": [
+    {
+     "stage": "Finals",
+     "region": null,
+     "placement": 1,
+     "players": [
+      "EU Sky",
+      "Scroll; NAC Acorn",
+      "Boltz; NAW EpikWhale",
+      "PXMP; BR mack",
+      "Diguera; ASIA yuma",
+      "Koyota; ME Howly",
+      "1Lusha; OCE Resignz",
+      "Tinka"
+     ],
+     "team": null,
+     "points": null,
+     "earnings": null,
+     "currency": "USD"
+    }
+   ],
+   "prize_pool": null,
+   "cosmetic_rewards": [],
+   "qualification": null,
+   "notes": null,
+   "conflicts": [],
+   "sources": [
+    {
+     "url": "https://fortnite.gorilla-team.jp/en/fncs.html",
+     "label": null,
+     "kind": "archive",
+     "checked": null
+    },
+    {
+     "url": "https://en.wikipedia.org/wiki/Competitive_Fortnite_records_and_statistics",
+     "label": null,
+     "kind": "archive",
+     "checked": null
+    }
+   ],
+   "verified": "partial",
+   "import_ref": "tournaments_2022_2026.csv rows 112,113"
+  },
+  {
+   "id": "reload-elite-series-championship-ewc-2026",
+   "name": "Reload Elite Series Championship (EWC 2026)",
+   "series": null,
+   "era": "fncs-2026",
+   "year": 2026,
+   "chapter": null,
+   "season": null,
+   "category": "special",
+   "mode": "duo",
+   "regions": [],
+   "platform": null,
+   "host": "epic",
+   "start_date": "2026-08-19",
+   "end_date": "2026-08-22",
+   "time_zone": null,
+   "event_status": "Completed",
+   "format": null,
+   "venue": "CONFLICT: Paris vs Riyadh",
+   "region_note": "unavailable",
+   "na_structure": "NAC + NAW",
+   "date_text": null,
+   "prize_text": null,
+   "prize_breakdown": [],
+   "results_text": null,
+   "stages": [
+    {
+     "id": "lan",
+     "name": "LAN",
+     "kind": "other",
+     "start_date": "2026-08-19",
+     "end_date": "2026-08-22",
+     "regions": [],
+     "notes": "Status: partly verified; winners took $260k"
+    }
+   ],
+   "results": [
+    {
+     "stage": "LAN",
+     "region": null,
+     "placement": 1,
+     "players": [
+      "vic0",
+      "Malibuca"
+     ],
+     "team": null,
+     "points": null,
+     "earnings": null,
+     "currency": "USD"
+    }
+   ],
+   "prize_pool": null,
+   "cosmetic_rewards": [],
+   "qualification": null,
+   "notes": null,
+   "conflicts": [
+    {
+     "kind": "gap",
+     "text": "Reload Elite Series 2026: Q1 winners found for EU, NAC, BR, ASIA and ME only; NAW and OCE unconfirmed. Q2 winners found for EU and ME only. Open, play-in and heat dates come only from Grokipedia, so they are unverified. No Reload Elite Series was found in 2025.",
+     "ref": "tournaments_2022_2026_notes.md #8"
+    }
+   ],
+   "sources": [
+    {
+     "url": "https://fortnite.gorilla-team.jp/en/fncs.html",
+     "label": null,
+     "kind": "archive",
+     "checked": null
+    }
+   ],
+   "verified": "partial",
+   "import_ref": "tournaments_2022_2026.csv rows 115"
+  },
+  {
+   "id": "fncs-solos-battle-royale-2026",
+   "name": "FNCS Solos (Battle Royale)",
+   "series": "FNCS",
+   "era": "fncs-2026",
+   "year": 2026,
+   "chapter": null,
+   "season": null,
+   "category": "fncs",
+   "mode": "solo",
+   "regions": [
+    "NAW",
+    "NAC",
+    "EU",
+    "BR",
+    "ASIA",
+    "OCE",
+    "ME"
+   ],
+   "platform": null,
+   "host": "epic",
+   "start_date": "2026-09-28",
+   "end_date": "2026-10-27",
+   "time_zone": null,
+   "event_status": "Completed",
+   "format": null,
+   "venue": "Online",
+   "region_note": null,
+   "na_structure": "NAC + NAW",
+   "date_text": null,
+   "prize_text": null,
+   "prize_breakdown": [],
+   "results_text": null,
+   "stages": [
+    {
+     "id": "online-season",
+     "name": "Online season",
+     "kind": "other",
+     "start_date": "2026-09-28",
+     "end_date": "2026-10-27",
+     "regions": [
+      "EU",
+      "NAC",
+      "NAW",
+      "BR",
+      "ASIA",
+      "OCE",
+      "ME"
+     ],
+     "notes": "Status: verified"
+    }
+   ],
+   "results": [],
+   "prize_pool": null,
+   "cosmetic_rewards": [],
+   "qualification": null,
+   "notes": null,
+   "conflicts": [],
+   "sources": [
+    {
+     "url": "https://fortnitetracker.com/article/2437/fortnite-reveals-2027-competitive-plans-reload-championship-to-return-alongside-new-events",
+     "label": null,
+     "kind": "tracker",
+     "checked": null
+    }
+   ],
+   "verified": "verified",
+   "import_ref": "tournaments_2022_2026.csv rows 117"
+  },
+  {
+   "id": "fncs-solos-reload-2026",
+   "name": "FNCS Solos (Reload)",
+   "series": "FNCS",
+   "era": "fncs-2026",
+   "year": 2026,
+   "chapter": null,
+   "season": null,
+   "category": "fncs",
+   "mode": "solo",
+   "regions": [
+    "NAW",
+    "NAC",
+    "EU",
+    "BR",
+    "ASIA",
+    "OCE",
+    "ME"
+   ],
+   "platform": null,
+   "host": "epic",
+   "start_date": "2026-11-03",
+   "end_date": "2026-11-23",
+   "time_zone": null,
+   "event_status": "Completed",
+   "format": null,
+   "venue": "Online",
+   "region_note": "same",
+   "na_structure": "NAC + NAW",
+   "date_text": null,
+   "prize_text": null,
+   "prize_breakdown": [
+    {
+     "label": "Finals",
+     "region": "OCE",
+     "amount": 28400,
+     "currency": "USD"
+    },
+    {
+     "label": "Finals",
+     "region": "EU",
+     "amount": 226000,
+     "currency": "USD"
+    },
+    {
+     "label": "Finals",
+     "region": "ASIA",
+     "amount": 28400,
+     "currency": "USD"
+    },
+    {
+     "label": "Finals",
+     "region": "BR",
+     "amount": 60750,
+     "currency": "USD"
+    }
+   ],
+   "results_text": null,
+   "stages": [
+    {
+     "id": "qualifier-rounds-1-3",
+     "name": "Qualifier Rounds 1-3",
+     "kind": "qualifier",
+     "start_date": "2026-11-03",
+     "end_date": "2026-11-08",
+     "regions": [
+      "EU",
+      "NAC",
+      "NAW",
+      "BR",
+      "ASIA",
+      "OCE",
+      "ME"
+     ],
+     "notes": "Status: partly verified; R1 Nov 3 (2 days); R2 Nov 7; R3 Nov 8"
+    },
+    {
+     "id": "heats-eu",
+     "name": "Heats",
+     "kind": "qualifier",
+     "start_date": "2026-11-14",
+     "end_date": "2026-11-15",
+     "regions": [
+      "EU"
+     ],
+     "notes": "Status: partly verified"
+    },
+    {
+     "id": "heats-nac",
+     "name": "Heats",
+     "kind": "qualifier",
+     "start_date": "2026-11-15",
+     "end_date": "2026-11-16",
+     "regions": [
+      "NAC"
+     ],
+     "notes": "Status: partly verified; other regions' heat dates unavailable"
+    },
+    {
+     "id": "last-chance-lobby",
+     "name": "Last Chance Lobby",
+     "kind": "other",
+     "start_date": "2026-11-17",
+     "end_date": "2026-11-17",
+     "regions": [],
+     "notes": "Status: partly verified"
+    },
+    {
+     "id": "finals-oce",
+     "name": "Finals",
+     "kind": "final",
+     "start_date": "2026-11-21",
+     "end_date": "2026-11-21",
+     "regions": [
+      "OCE"
+     ],
+     "notes": "Status: verified"
+    },
+    {
+     "id": "finals-me",
+     "name": "Finals",
+     "kind": "final",
+     "start_date": "2026-11-21",
+     "end_date": "2026-11-21",
+     "regions": [
+      "ME"
+     ],
+     "notes": "Status: partly verified; single source"
+    },
+    {
+     "id": "finals-eu",
+     "name": "Finals",
+     "kind": "final",
+     "start_date": "2026-11-22",
+     "end_date": "2026-11-22",
+     "regions": [
+      "EU"
+     ],
+     "notes": "Status: verified"
+    },
+    {
+     "id": "finals-asia",
+     "name": "Finals",
+     "kind": "final",
+     "start_date": "2026-11-22",
+     "end_date": "2026-11-22",
+     "regions": [
+      "ASIA"
+     ],
+     "notes": "Status: verified"
+    },
+    {
+     "id": "finals-br",
+     "name": "Finals",
+     "kind": "final",
+     "start_date": "2026-11-22",
+     "end_date": "2026-11-23",
+     "regions": [
+      "BR"
+     ],
+     "notes": "Status: verified; ran past midnight UTC"
+    },
+    {
+     "id": "finals-naw",
+     "name": "Finals",
+     "kind": "final",
+     "start_date": null,
+     "end_date": null,
+     "regions": [
+      "NAW"
+     ],
+     "notes": "Status: partly verified; single source; same site also lists Nov 23"
+    }
+   ],
+   "results": [
+    {
+     "stage": "Finals",
+     "region": "OCE",
+     "placement": 1,
+     "players": [
+      "Mace"
+     ],
+     "team": null,
+     "points": 449,
+     "earnings": null,
+     "currency": "USD"
+    },
+    {
+     "stage": "Finals",
+     "region": "ME",
+     "placement": 1,
+     "players": [
+      "Yassen"
+     ],
+     "team": null,
+     "points": 557,
+     "earnings": null,
+     "currency": "USD"
+    },
+    {
+     "stage": "Finals",
+     "region": "EU",
+     "placement": 1,
+     "players": [
+      "charyy"
+     ],
+     "team": null,
+     "points": 354,
+     "earnings": null,
+     "currency": "USD"
+    },
+    {
+     "stage": "Finals",
+     "region": "ASIA",
+     "placement": 1,
+     "players": [
+      "Fuukun"
+     ],
+     "team": null,
+     "points": 513,
+     "earnings": null,
+     "currency": "USD"
+    },
+    {
+     "stage": "Finals",
+     "region": "BR",
+     "placement": 1,
+     "players": [
+      "Jxness"
+     ],
+     "team": null,
+     "points": 436,
+     "earnings": null,
+     "currency": "USD"
+    },
+    {
+     "stage": "Finals",
+     "region": "NAW",
+     "placement": 1,
+     "players": [
+      "ZLinkRain"
+     ],
+     "team": null,
+     "points": 422,
+     "earnings": null,
+     "currency": "USD"
+    }
+   ],
+   "prize_pool": null,
+   "cosmetic_rewards": [],
+   "qualification": null,
+   "notes": null,
+   "conflicts": [
+    {
+     "kind": "source",
+     "text": "2026 Solos Reload: ME (Yassen) and NAW (ZLinkRain) come only from fncsdraft, whose labels look shifted. The NAC 420 points match Sphinx (named by Hotspawn). Dates are UTC; NAW and BR ran past midnight UTC.",
+     "ref": "tournaments_2022_2026_notes.md #10"
+    }
+   ],
+   "sources": [
+    {
+     "url": "https://fortnite.gg/events/epicgames_S43_FNCSSoloReload_HeatsStage_EU",
+     "label": null,
+     "kind": "archive",
+     "checked": null
+    },
+    {
+     "url": "https://fortnite.gg/events/epicgames_S43_FNCSSoloReload_HeatsStage_NAC",
+     "label": null,
+     "kind": "archive",
+     "checked": null
+    },
+    {
+     "url": "https://fortnite.gg/events/epicgames_S43_FNCSSoloReload_Final_OCE",
+     "label": null,
+     "kind": "archive",
+     "checked": null
+    },
+    {
+     "url": "https://fncsdraft.com/competitive",
+     "label": null,
+     "kind": "archive",
+     "checked": null
+    },
+    {
+     "url": "https://fortnite.gg/events/epicgames_S43_FNCSSoloReload_Final_EU",
+     "label": null,
+     "kind": "archive",
+     "checked": null
+    },
+    {
+     "url": "https://fortnite.gg/events/epicgames_S43_FNCSSoloReload_Final_ASIA",
+     "label": null,
+     "kind": "archive",
+     "checked": null
+    },
+    {
+     "url": "https://fortnite.gg/events/epicgames_S43_FNCSSoloReload_Final_BR",
+     "label": null,
+     "kind": "archive",
+     "checked": null
+    }
+   ],
+   "verified": "partial",
+   "import_ref": "tournaments_2022_2026.csv rows 120,121,122,123,125,126,127,128,129,130"
+  },
+  {
+   "id": "december-cash-shop-ranked-cups-not-fncs-2026",
+   "name": "December Cash/Shop/Ranked Cups (not FNCS)",
+   "series": "FNCS",
+   "era": "fncs-2026",
+   "year": 2026,
+   "chapter": null,
+   "season": null,
+   "category": "fncs",
+   "mode": "trio",
+   "regions": [],
+   "platform": null,
+   "host": "epic",
+   "start_date": "2026-12-07",
+   "end_date": "2026-12-20",
+   "time_zone": null,
+   "event_status": "Completed",
+   "format": null,
+   "venue": "Online",
+   "region_note": "unavailable",
+   "na_structure": "NAC + NAW",
+   "date_text": null,
+   "prize_text": null,
+   "prize_breakdown": [],
+   "results_text": null,
+   "stages": [
+    {
+     "id": "cups",
+     "name": "Cups",
+     "kind": "other",
+     "start_date": "2026-12-07",
+     "end_date": "2026-12-20",
+     "regions": [],
+     "notes": "Status: verified; Trios Dec 7&13 + Dec 14&20; Duos Reload Dec 8 & 15; Duos ZB Reload Dec 13 & 18; Shop Cups Dec 11/12/18/19"
+    }
+   ],
+   "results": [],
+   "prize_pool": null,
+   "cosmetic_rewards": [],
+   "qualification": null,
+   "notes": null,
+   "conflicts": [],
+   "sources": [
+    {
+     "url": "https://www.fortnite.com/competitive/fncs-2027-overview",
+     "label": null,
+     "kind": "epic",
+     "checked": null
+    }
+   ],
+   "verified": "verified",
+   "import_ref": "tournaments_2022_2026.csv rows 131"
+  },
+  {
+   "id": "fortnite-reload-championship-q1-2027",
+   "name": "Fortnite Reload Championship Q1",
+   "series": null,
+   "era": "fncs-2027",
+   "year": 2027,
+   "chapter": null,
+   "season": null,
+   "category": "special",
+   "mode": "duo",
+   "regions": [
+    "NAE",
+    "NAW",
+    "EU",
+    "BR",
+    "ASIA",
+    "OCE"
+   ],
+   "platform": null,
+   "host": "epic",
+   "start_date": "2027-01-16",
+   "end_date": "2027-01-31",
+   "time_zone": null,
+   "event_status": "Upcoming",
+   "format": null,
+   "venue": "Online",
+   "region_note": "same",
+   "na_structure": "NAE + NAW listed (NAC not named); same",
+   "date_text": null,
+   "prize_text": null,
+   "prize_breakdown": [],
+   "results_text": null,
+   "stages": [
+    {
+     "id": "rounds-heats-last-chance",
+     "name": "Rounds / Heats / Last Chance",
+     "kind": "qualifier",
+     "start_date": "2027-01-16",
+     "end_date": "2027-01-26",
+     "regions": [
+      "ASIA",
+      "EU",
+      "BR",
+      "NAE",
+      "NAW",
+      "OCE"
+     ],
+     "notes": "Status: verified; Rounds Jan 16-17; Heats Jan 23-24; LC Jan 25-26; map Oasis"
+    },
+    {
+     "id": "finals",
+     "name": "Finals",
+     "kind": "final",
+     "start_date": "2027-01-30",
+     "end_date": "2027-01-30",
+     "regions": [],
+     "notes": "Status: verified"
+    },
+    {
+     "id": "finals-2",
+     "name": "Finals",
+     "kind": "final",
+     "start_date": "2027-01-31",
+     "end_date": "2027-01-31",
+     "regions": [],
+     "notes": "Status: verified"
+    }
+   ],
+   "results": [],
+   "prize_pool": null,
+   "cosmetic_rewards": [],
+   "qualification": null,
+   "notes": null,
+   "conflicts": [
+    {
+     "kind": "source",
+     "text": "2027: Epic writes \"NAE\", not NAC. No inference drawn.",
+     "ref": "tournaments_2022_2026_notes.md #11"
+    }
+   ],
+   "sources": [
+    {
+     "url": "https://www.fortnite.com/competitive/fncs-2027-overview",
+     "label": null,
+     "kind": "epic",
+     "checked": null
+    }
+   ],
+   "verified": "verified",
+   "import_ref": "tournaments_2022_2026.csv rows 132,133,134"
+  },
+  {
+   "id": "fortnite-reload-championship-showcase-2027",
+   "name": "Fortnite Reload Championship Showcase",
+   "series": null,
+   "era": "fncs-2027",
+   "year": 2027,
+   "chapter": null,
+   "season": null,
+   "category": "special",
+   "mode": "duo",
+   "regions": [],
+   "platform": null,
+   "host": "epic",
+   "start_date": "2027-03-13",
+   "end_date": "2027-03-14",
+   "time_zone": null,
+   "event_status": "Upcoming",
+   "format": null,
+   "venue": "Studio LAN (venue unavailable)",
+   "region_note": "unavailable",
+   "na_structure": "unavailable",
+   "date_text": null,
+   "prize_text": null,
+   "prize_breakdown": [],
+   "results_text": null,
+   "stages": [
+    {
+     "id": "studio-lan",
+     "name": "Studio LAN",
+     "kind": "other",
+     "start_date": "2027-03-13",
+     "end_date": "2027-03-14",
+     "regions": [],
+     "notes": "Status: verified"
+    }
+   ],
+   "results": [],
+   "prize_pool": null,
+   "cosmetic_rewards": [],
+   "qualification": null,
+   "notes": null,
+   "conflicts": [
+    {
+     "kind": "source",
+     "text": "2027: Epic writes \"NAE\", not NAC. No inference drawn.",
+     "ref": "tournaments_2022_2026_notes.md #11"
+    }
+   ],
+   "sources": [
+    {
+     "url": "https://www.fortnite.com/competitive/fncs-2027-overview",
+     "label": null,
+     "kind": "epic",
+     "checked": null
+    }
+   ],
+   "verified": "verified",
+   "import_ref": "tournaments_2022_2026.csv rows 136"
+  },
+  {
+   "id": "fortnite-reload-championship-q2-2027",
+   "name": "Fortnite Reload Championship Q2",
+   "series": null,
+   "era": "fncs-2027",
+   "year": 2027,
+   "chapter": null,
+   "season": null,
+   "category": "special",
+   "mode": "duo",
+   "regions": [],
+   "platform": null,
+   "host": "epic",
+   "start_date": "2027-04-24",
+   "end_date": "2027-05-09",
+   "time_zone": null,
+   "event_status": "Upcoming",
+   "format": null,
+   "venue": "Online",
+   "region_note": "unavailable",
+   "na_structure": "unavailable",
+   "date_text": null,
+   "prize_text": null,
+   "prize_breakdown": [],
+   "results_text": null,
+   "stages": [
+    {
+     "id": "qualifier",
+     "name": "Qualifier",
+     "kind": "qualifier",
+     "start_date": "2027-04-24",
+     "end_date": "2027-05-09",
+     "regions": [],
+     "notes": "Status: verified"
+    }
+   ],
+   "results": [],
+   "prize_pool": null,
+   "cosmetic_rewards": [],
+   "qualification": null,
+   "notes": null,
+   "conflicts": [
+    {
+     "kind": "source",
+     "text": "2027: Epic writes \"NAE\", not NAC. No inference drawn.",
+     "ref": "tournaments_2022_2026_notes.md #11"
+    }
+   ],
+   "sources": [
+    {
+     "url": "https://www.fortnite.com/competitive/fncs-2027-overview",
+     "label": null,
+     "kind": "epic",
+     "checked": null
+    }
+   ],
+   "verified": "verified",
+   "import_ref": "tournaments_2022_2026.csv rows 137"
+  },
+  {
+   "id": "fortnite-world-championship-showcase-2027",
+   "name": "Fortnite World Championship Showcase",
+   "series": null,
+   "era": "fncs-2027",
+   "year": 2027,
+   "chapter": null,
+   "season": null,
+   "category": "special",
+   "mode": "trio",
+   "regions": [],
+   "platform": null,
+   "host": "epic",
+   "start_date": "2027-05-22",
+   "end_date": "2027-05-23",
+   "time_zone": null,
+   "event_status": "Upcoming",
+   "format": null,
+   "venue": "Studio LAN (venue unavailable)",
+   "region_note": "unavailable",
+   "na_structure": "unavailable",
+   "date_text": null,
+   "prize_text": null,
+   "prize_breakdown": [],
+   "results_text": null,
+   "stages": [
+    {
+     "id": "studio-lan",
+     "name": "Studio LAN",
+     "kind": "other",
+     "start_date": "2027-05-22",
+     "end_date": "2027-05-23",
+     "regions": [],
+     "notes": "Status: verified"
+    }
+   ],
+   "results": [],
+   "prize_pool": null,
+   "cosmetic_rewards": [],
+   "qualification": null,
+   "notes": null,
+   "conflicts": [
+    {
+     "kind": "source",
+     "text": "2027: Epic writes \"NAE\", not NAC. No inference drawn.",
+     "ref": "tournaments_2022_2026_notes.md #11"
+    }
+   ],
+   "sources": [
+    {
+     "url": "https://www.fortnite.com/competitive/fncs-2027-overview",
+     "label": null,
+     "kind": "epic",
+     "checked": null
+    }
+   ],
+   "verified": "verified",
+   "import_ref": "tournaments_2022_2026.csv rows 138"
+  },
+  {
+   "id": "fortnite-world-championship-q2-2027",
+   "name": "Fortnite World Championship Q2",
+   "series": null,
+   "era": "fncs-2027",
+   "year": 2027,
+   "chapter": null,
+   "season": null,
+   "category": "special",
+   "mode": "trio",
+   "regions": [],
+   "platform": null,
+   "host": "epic",
+   "start_date": "2027-07-17",
+   "end_date": "2027-08-01",
+   "time_zone": null,
+   "event_status": "Upcoming",
+   "format": null,
+   "venue": "Online",
+   "region_note": "unavailable",
+   "na_structure": "unavailable",
+   "date_text": null,
+   "prize_text": null,
+   "prize_breakdown": [],
+   "results_text": null,
+   "stages": [
+    {
+     "id": "qualifier",
+     "name": "Qualifier",
+     "kind": "qualifier",
+     "start_date": "2027-07-17",
+     "end_date": "2027-08-01",
+     "regions": [],
+     "notes": "Status: verified"
+    }
+   ],
+   "results": [],
+   "prize_pool": null,
+   "cosmetic_rewards": [],
+   "qualification": null,
+   "notes": null,
+   "conflicts": [
+    {
+     "kind": "source",
+     "text": "2027: Epic writes \"NAE\", not NAC. No inference drawn.",
+     "ref": "tournaments_2022_2026_notes.md #11"
+    }
+   ],
+   "sources": [
+    {
+     "url": "https://www.fortnite.com/competitive/fncs-2027-overview",
+     "label": null,
+     "kind": "epic",
+     "checked": null
+    }
+   ],
+   "verified": "verified",
+   "import_ref": "tournaments_2022_2026.csv rows 141"
+  },
+  {
+   "id": "fortnite-mobile-championship-2027",
+   "name": "Fortnite Mobile Championship 2027",
+   "series": null,
+   "era": "fncs-2027",
+   "year": 2027,
+   "chapter": null,
+   "season": null,
+   "category": "special",
+   "mode": null,
+   "regions": [],
+   "platform": null,
+   "host": "epic",
+   "start_date": null,
+   "end_date": null,
+   "time_zone": null,
+   "event_status": "Upcoming",
+   "format": null,
+   "venue": "unavailable",
+   "region_note": "unavailable",
+   "na_structure": "unavailable",
+   "date_text": null,
+   "prize_text": null,
+   "prize_breakdown": [],
+   "results_text": null,
+   "stages": [
+    {
+     "id": "unavailable",
+     "name": "unavailable",
+     "kind": "other",
+     "start_date": null,
+     "end_date": null,
+     "regions": [],
+     "notes": "Status: partly verified"
+    }
+   ],
+   "results": [],
+   "prize_pool": null,
+   "cosmetic_rewards": [],
+   "qualification": null,
+   "notes": null,
+   "conflicts": [
+    {
+     "kind": "source",
+     "text": "2027: Epic writes \"NAE\", not NAC. No inference drawn.",
+     "ref": "tournaments_2022_2026_notes.md #11"
+    },
+    {
+     "kind": "source",
+     "text": "Mobile Championship: Epic shows Amp at 1,481. Liquipedia shows 481 and lists him as US; esports.gg says EU.",
+     "ref": "tournaments_2022_2026_notes.md #9"
+    }
+   ],
+   "sources": [
+    {
+     "url": "https://gameriv.com/fortnite-2027-competitive-roadmap/",
+     "label": null,
+     "kind": "archive",
+     "checked": null
+    }
+   ],
+   "verified": "partial",
+   "import_ref": "tournaments_2022_2026.csv rows 140"
+  },
+  {
+   "id": "fortnite-reload-championship-at-ewc-2027",
+   "name": "Fortnite Reload Championship at EWC",
+   "series": null,
+   "era": "fncs-2027",
+   "year": 2027,
+   "chapter": null,
+   "season": null,
+   "category": "special",
+   "mode": "duo",
+   "regions": [],
+   "platform": null,
+   "host": "epic",
+   "start_date": null,
+   "end_date": null,
+   "time_zone": null,
+   "event_status": "Upcoming",
+   "format": null,
+   "venue": "unavailable",
+   "region_note": "unavailable",
+   "na_structure": "unavailable",
+   "date_text": null,
+   "prize_text": null,
+   "prize_breakdown": [],
+   "results_text": null,
+   "stages": [
+    {
+     "id": "lan",
+     "name": "LAN",
+     "kind": "other",
+     "start_date": null,
+     "end_date": null,
+     "regions": [],
+     "notes": "Status: verified"
+    }
+   ],
+   "results": [],
+   "prize_pool": null,
+   "cosmetic_rewards": [],
+   "qualification": null,
+   "notes": null,
+   "conflicts": [
+    {
+     "kind": "source",
+     "text": "2027: Epic writes \"NAE\", not NAC. No inference drawn.",
+     "ref": "tournaments_2022_2026_notes.md #11"
+    }
+   ],
+   "sources": [
+    {
+     "url": "https://www.fortnite.com/competitive/fncs-2027-overview",
+     "label": null,
+     "kind": "epic",
+     "checked": null
+    }
+   ],
+   "verified": "verified",
+   "import_ref": "tournaments_2022_2026.csv rows 142"
+  },
+  {
+   "id": "fortnite-world-championship-2027-ex-global-championship",
+   "name": "Fortnite World Championship 2027 (ex-Global Championship)",
+   "series": null,
+   "era": "fncs-2027",
+   "year": 2027,
+   "chapter": null,
+   "season": null,
+   "category": "special",
+   "mode": "trio",
+   "regions": [],
+   "platform": null,
+   "host": "epic",
+   "start_date": null,
+   "end_date": null,
+   "time_zone": null,
+   "event_status": "Upcoming",
+   "format": null,
+   "venue": "unavailable (not announced)",
+   "region_note": "unavailable",
+   "na_structure": "unavailable",
+   "date_text": null,
+   "prize_text": null,
+   "prize_breakdown": [],
+   "results_text": null,
+   "stages": [
+    {
+     "id": "lan-final",
+     "name": "LAN Final",
+     "kind": "final",
+     "start_date": null,
+     "end_date": null,
+     "regions": [],
+     "notes": "Status: verified; venue and prize pool not announced"
+    }
+   ],
+   "results": [],
+   "prize_pool": null,
+   "cosmetic_rewards": [],
+   "qualification": null,
+   "notes": null,
+   "conflicts": [
+    {
+     "kind": "source",
+     "text": "2027: Epic writes \"NAE\", not NAC. No inference drawn.",
+     "ref": "tournaments_2022_2026_notes.md #11"
+    }
+   ],
+   "sources": [
+    {
+     "url": "https://escharts.com/news/fncs-2027-fortnite-world-championship",
+     "label": null,
+     "kind": "archive",
+     "checked": null
+    }
+   ],
+   "verified": "verified",
+   "import_ref": "tournaments_2022_2026.csv rows 143"
+  },
+  {
+   "id": "fortnite-zero-build-championship-reload-2027",
+   "name": "Fortnite Zero Build Championship (Reload)",
+   "series": null,
+   "era": "fncs-2027",
+   "year": 2027,
+   "chapter": null,
+   "season": null,
+   "category": "special",
+   "mode": null,
+   "regions": [],
+   "platform": null,
+   "host": "epic",
+   "start_date": null,
+   "end_date": null,
+   "time_zone": null,
+   "event_status": "Upcoming",
+   "format": null,
+   "venue": "unavailable",
+   "region_note": "unavailable",
+   "na_structure": "unavailable",
+   "date_text": null,
+   "prize_text": null,
+   "prize_breakdown": [],
+   "results_text": null,
+   "stages": [
+    {
+     "id": "unavailable",
+     "name": "unavailable",
+     "kind": "other",
+     "start_date": null,
+     "end_date": null,
+     "regions": [],
+     "notes": "Status: partly verified"
+    }
+   ],
+   "results": [],
+   "prize_pool": null,
+   "cosmetic_rewards": [],
+   "qualification": null,
+   "notes": null,
+   "conflicts": [
+    {
+     "kind": "source",
+     "text": "2027: Epic writes \"NAE\", not NAC. No inference drawn.",
+     "ref": "tournaments_2022_2026_notes.md #11"
+    }
+   ],
+   "sources": [
+    {
+     "url": "https://gameriv.com/fortnite-2027-competitive-roadmap/",
+     "label": null,
+     "kind": "archive",
+     "checked": null
+    }
+   ],
+   "verified": "partial",
+   "import_ref": "tournaments_2022_2026.csv rows 139"
   }
  ]
 }

@@ -5,7 +5,8 @@
 export const MAP_NOT_VERIFIED = 'Not verified';
 export const MAP_STATUSES = ['available', 'unavailable', 'image pending license'];
 export const MAP_VERIFIED = ['verified', 'partial', 'unverified'];
-export const POI_CHANGES = ['added', 'removed', 'renamed', 'changed', 'kept'];
+export const POI_CHANGES = ['added', 'removed', 'renamed', 'changed', 'returned', 'kept'];
+export const CHANGE_LABEL = { added: 'Added', removed: 'Removed', renamed: 'Renamed', changed: 'Changed', returned: 'Returned', kept: 'Kept' };
 export const STATUS_LABEL = { available: 'Map available', unavailable: 'Map unavailable', 'image pending license': 'Image pending licence' };
 export const VERIFIED_LABEL = { verified: 'Verified', partial: 'Partly verified', unverified: 'Not verified' };
 
@@ -20,9 +21,27 @@ const localImage = (v) => {
   const t = s(v);
   if (!t) return null;
   if (/^data:image\/(png|jpeg|webp);base64,/.test(t)) return t;
-  return /^assets\/fortnite-maps\/chapter-\d+\/season-[a-z0-9]+\/[\w.-]+\.(png|jpe?g|webp)$/i.test(t) && !t.includes('..') ? t : null;
+  return /^assets\/fortnite-maps\/chapter-(\d+|inf)\/season-[a-z0-9]+\/[\w.-]+\.(png|jpe?g|webp)$/i.test(t) && !t.includes('..') ? t : null;
 };
-export const seasonSlug = (ch, se) => (String(se).toLowerCase() === 'og' ? `c${ch}og` : `c${ch}s${se}`);
+// Chapters are numbered 1..n plus "Infinite" (sorted last). Season values: numbers, "OG", "MS", "MS1", "MS2".
+export function chapterInfo(v) {
+  const t = s(v);
+  if (!t) return null;
+  if (/^inf(inite)?$/i.test(t)) return { key: 'Infinite', order: 999, name: 'Infinite', slug: 'inf' };
+  const n = Number(t);
+  return Number.isInteger(n) && n > 0 ? { key: n, order: n, name: `Chapter ${n}`, slug: String(n) } : null;
+}
+export function seasonLabel(se) {
+  const t = String(se || '');
+  if (/^og$/i.test(t)) return 'OG';
+  const m = /^ms(\d*)$/i.exec(t);
+  if (m) return m[1] ? `Mini Season ${m[1]}` : 'Mini Season';
+  return `Season ${t}`;
+}
+export const seasonSlug = (ch, se) => {
+  const c = chapterInfo(ch); const k = c ? c.slug : String(ch); const t = String(se).toLowerCase();
+  return t === 'og' ? `c${k}og` : /^ms\d*$/.test(t) ? `c${k}${t}` : `c${k}s${t}`;
+};
 export const shownMap = (v) => (v == null || v === '' ? MAP_NOT_VERIFIED : v);
 
 // "D4" -> centre of that grid cell, in percent. Letter = column, number = row.
@@ -42,14 +61,16 @@ export function normalizePoi(raw) {
   const src = https(x.source_url);
   let verified = MAP_VERIFIED.includes(x.verified) ? x.verified : 'unverified';
   if (verified !== 'unverified' && !src) verified = 'unverified';
-  return { name, type: nvs(x.type), change, previousName: nvs(x.previous_name), grid: s(x.grid_ref), x: pct(x.x_pct), y: pct(x.y_pct), sourceUrl: src, verified };
+  const sourceUrls = [src, ...(Array.isArray(x.source_urls) ? x.source_urls.map(https) : [])].filter((u, i, a) => u && a.indexOf(u) === i);
+  return { name, type: nvs(x.type), change, previousName: nvs(x.previous_name), grid: s(x.grid_ref), x: pct(x.x_pct), y: pct(x.y_pct), sourceUrl: src, sourceUrls, verified };
 }
 
 export function normalizeSeason(raw, chapter) {
   const x = raw || {};
-  const ch = Number(x.chapter || chapter);
+  const info = chapterInfo(x.chapter != null && x.chapter !== '' ? x.chapter : chapter);
   const se = s(x.season);
-  if (!ch || !se) return null;
+  if (!info || !se) return null;
+  const ch = info.key;
   const id = s(x.id) || seasonSlug(ch, se);
   if (!/^[a-z0-9-]+$/.test(id)) return null;
   const status = MAP_STATUSES.includes(x.status) ? x.status : 'unavailable';
@@ -60,8 +81,8 @@ export function normalizeSeason(raw, chapter) {
   const storm = x.storm && nvs(x.storm.notes) ? { notes: nvs(x.storm.notes), sourceUrl: https(x.storm.source_url) } : null;
   const isOg = se.toLowerCase() === 'og';
   return {
-    id, chapter: ch, season: isOg ? 'OG' : se,
-    label: `Chapter ${ch} · ${isOg ? 'OG' : `Season ${se}`}`,
+    id, chapter: ch, chapterOrder: info.order, chapterName: info.name, season: isOg ? 'OG' : se,
+    label: `${info.name} · ${seasonLabel(se)}`,
     name: nvs(x.season_name), start, end,
     status: image ? 'available' : (status === 'available' ? 'unavailable' : status),
     image, thumb: image ? (localImage(x.thumbnail) || image) : null,
@@ -83,16 +104,17 @@ export function normalizeMaps(doc, overlay = null) {
   const d = doc && typeof doc === 'object' ? doc : {};
   const chapters = []; const seen = new Set();
   for (const c of Array.isArray(d.chapters) ? d.chapters : []) {
-    const ch = Number(c && c.chapter);
-    if (!ch) continue;
+    const info = chapterInfo(c && c.chapter);
+    if (!info) continue;
+    const ch = info.key;
     const seasons = [];
     for (const r of Array.isArray(c.seasons) ? c.seasons : []) {
       const se = normalizeSeason(r, ch);
       if (se && !seen.has(se.id)) { seen.add(se.id); seasons.push(se); }
     }
-    chapters.push({ chapter: ch, name: s(c.name) || `Chapter ${ch}`, countVerified: c.season_count_verified === true, countNote: nvs(c.season_count_note), seasons });
+    chapters.push({ chapter: ch, order: info.order, name: s(c.name) || info.name, countVerified: c.season_count_verified === true, countNote: nvs(c.season_count_note), seasons });
   }
-  chapters.sort((a, b) => a.chapter - b.chapter);
+  chapters.sort((a, b) => a.order - b.order);
   let seasons = chapters.flatMap((c) => c.seasons);
   seasons = applyMapOverlay(seasons, overlay);
   const byId = Object.fromEntries(seasons.map((x) => [x.id, x]));
@@ -107,7 +129,7 @@ export const previousOf = (data, se) => (se && se.prev && data.byId[se.prev]) ||
 // Season-to-season changes. Research-marked changes always count; name differences are only inferred when both
 // seasons have researched POIs (otherwise an un-researched previous season would make everything look "added").
 export function diffSeasons(prev, cur) {
-  const out = { added: [], removed: [], renamed: [], changed: [], prevResearched: !!(prev && prev.pois.length), curResearched: !!(cur && cur.pois.length) };
+  const out = { added: [], removed: [], renamed: [], changed: [], returned: [], explicit: false, prevResearched: !!(prev && prev.pois.length), curResearched: !!(cur && cur.pois.length) };
   if (!cur) return out;
   const key = (t) => String(t || '').toLowerCase();
   const live = cur.pois.filter((p) => p.change !== 'removed');
@@ -115,11 +137,16 @@ export function diffSeasons(prev, cur) {
   const fromNames = new Set(cur.pois.filter((p) => p.change === 'renamed' && p.previousName).map((p) => key(p.previousName)));
   out.renamed = cur.pois.filter((p) => p.change === 'renamed').map((p) => ({ name: p.name, from: p.previousName }));
   out.changed = cur.pois.filter((p) => p.change === 'changed').map((p) => ({ name: p.name }));
+  out.returned = cur.pois.filter((p) => p.change === 'returned').map((p) => ({ name: p.name }));
+  // When the research marks changes on this season (added/removed/renamed/changed/returned), those markings are
+  // the record and nothing is inferred on top: research lists are often partial, and name inference would invent
+  // removals. Name differences are inferred only for a season with no change markings at all.
+  out.explicit = cur.pois.some((p) => p.change && p.change !== 'kept');
   const added = new Set(cur.pois.filter((p) => p.change === 'added').map((p) => p.name));
   const removed = new Set(cur.pois.filter((p) => p.change === 'removed').map((p) => p.name));
-  if (out.prevResearched && out.curResearched) {
+  if (!out.explicit && out.prevResearched && out.curResearched) {
     const prevNames = new Set(prev.pois.filter((p) => p.change !== 'removed').map((p) => key(p.name)));
-    for (const p of live) if (!prevNames.has(key(p.name)) && p.change !== 'renamed') added.add(p.name);
+    for (const p of live) if (!prevNames.has(key(p.name)) && p.change !== 'renamed' && p.change !== 'returned') added.add(p.name);
     for (const p of prev.pois) if (p.change !== 'removed' && !curNames.has(key(p.name)) && !fromNames.has(key(p.name))) removed.add(p.name);
   }
   out.added = [...added].sort().map((name) => ({ name }));
