@@ -11,8 +11,8 @@ import { applySettings } from './pages/settings.js';
 import { HomePage, HomeTopBar, SiteFooter } from './pages/home.js';
 import { Page } from './components/layout.js';
 
-export async function start({ root = document.getElementById('app'), devFixture = null, inlineData, inlinePortraits, inlineEras, inlineTournaments, inlineTournamentImages, inlinePlayers, inlineMaps } = {}) {
-  const api = CONFIG.ADAPTER === 'local' ? new LocalAdapter({ devFixture, inlineData, inlinePortraits, inlineEras, inlineTournaments, inlineTournamentImages, inlinePlayers, inlineMaps }) : createApi();
+export async function start({ root = document.getElementById('app'), devFixture = null, inlineData, inlinePortraits, inlineEras, inlineTournaments, inlineTournamentImages, inlinePlayers, inlineMaps, inlineItemShop } = {}) {
+  const api = CONFIG.ADAPTER === 'local' ? new LocalAdapter({ devFixture, inlineData, inlinePortraits, inlineEras, inlineTournaments, inlineTournamentImages, inlinePlayers, inlineMaps, inlineItemShop }) : createApi();
   const settings = await api.getSettings();
   if (devFixture && /[?&]dev=1\b/.test(location.search) && !settings.useDevFixture) { settings.useDevFixture = true; await api.saveSettings(settings); }
   applySettings(settings);
