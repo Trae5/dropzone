@@ -19,6 +19,7 @@ import { createMyTournament, cancelMyTournament } from '../engine/tournaments.js
 import { effectiveOVR } from '../engine/match.js';
 import { DIVISIONS } from '../engine/config.js';
 import { ensureStore, buyItem, refund, equip, toggleFavorite, setPrimary, moveRegion, builtinItem } from '../engine/store.js';
+import { ensureSocial, syncSocial, sendMessage, markRead, markFeedSeen, setBlocked, report, setPrefs, respondSocialInvite } from '../engine/social.js';
 import { normalizeItemShop, rotationFor, findShopItem } from './item_shop.js';
 import { lobbyOffset } from '../engine/difficulty.js';
 
@@ -53,6 +54,8 @@ export function createCareerService({ repo, now = () => new Date().toISOString()
     let st = migrateState(rec.state);
     // Build D: saves from before the Career Store get an empty store (no money changes).
     if (st && !st.store) st = ensureStore(st === rec.state ? JSON.parse(JSON.stringify(st)) : st);
+    // Build E: social state is added and synced with real career events (deterministic, no money changes).
+    if (st && st.player) st = syncSocial(st.social ? st : ensureSocial(st === rec.state ? { ...st } : st));
     return st === rec.state ? rec : { ...rec, state: st };
   }
   async function save(rec, state, expectVersion) {
@@ -63,7 +66,7 @@ export function createCareerService({ repo, now = () => new Date().toISOString()
       throw e;
     }
   }
-  const view = (rec, extra = {}) => ({ id: rec.id, version: rec.version, createdAt: rec.createdAt, updatedAt: rec.updatedAt, state: rec.state, summary: summaryOf(rec), ...extra });
+  const view = (rec, extra = {}) => ({ id: rec.id, version: rec.version, createdAt: rec.createdAt, updatedAt: rec.updatedAt, state: rec.state && rec.state.player ? syncSocial(rec.state) : rec.state, summary: summaryOf(rec), ...extra });
 
   return {
     repo,
@@ -236,6 +239,34 @@ export function createCareerService({ repo, now = () => new Date().toISOString()
       if (r.error) throw new ServiceError(409, 'BLOCKED', r.error);
       if (r.repeat) return view(rec, { tx: r.tx || null, repeat: true });
       return view(await save(rec, r.state, body.version), { tx: r.tx || null });
+    },
+    // Build E: Social + DMs. All in-game; nothing is ever posted outside DropZone. body.key makes a send or a
+    // report safe to resend. Invitations linked to a real squad request or a calendar event are carried out here.
+    async social(ownerId, id, body = {}) {
+      const rec = await load(ownerId, id); const a = String(body.action || '');
+      const botId = String(body.botId || '');
+      let r;
+      if (a === 'send') r = sendMessage(rec.state, { botId, text: body.text, key: String(body.key || '') });
+      else if (a === 'read') r = markRead(rec.state, { botId });
+      else if (a === 'feedSeen') r = markFeedSeen(rec.state);
+      else if (a === 'block' || a === 'unblock') r = setBlocked(rec.state, { botId, blocked: a === 'block' });
+      else if (a === 'report') r = report(rec.state, { botId, reason: String(body.reason || ''), key: String(body.key || '') });
+      else if (a === 'prefs') r = setPrefs(rec.state, body.prefs || {});
+      else if (a === 'invite') {
+        r = respondSocialInvite(rec.state, { inviteId: String(body.inviteId || ''), accept: !!body.accept });
+        if (!r.error && r.link && r.link.type === 'squad') {
+          const q = respondInvite(r.state, r.link.inviteId, r.link.accept);
+          if (q.error) throw new ServiceError(409, 'BLOCKED', q.error);
+          r = { ...r, state: ensureSquad(q.state) };
+        } else if (!r.error && r.link && r.link.type === 'register') {
+          const g = register(refreshStatuses(JSON.parse(JSON.stringify(r.state))), r.link.eventId);
+          if (!g.ok) throw new ServiceError(409, 'BLOCKED', g.reason);
+          r = { ...r, state: g.state };
+        }
+      } else throw bad('Unknown social action');
+      if (r.error) throw new ServiceError(409, 'BLOCKED', r.error);
+      if (r.repeat) return view(rec, { repeat: true });
+      return view(await save(rec, r.state, body.version), { intent: r.intent || null, invite: r.invite || null, typingMs: r.typingMs || 0 });
     },
     async deleteCareer(ownerId, id) {
       if (!ownerId) throw new ServiceError(401, 'AUTH', 'Sign in first');

@@ -140,6 +140,7 @@ export class LocalAdapter {
   async careerSpots(id, body) { return (await this.careerService()).spots(LOCAL_OWNER, id, body); }
   async careerTournament(id, body) { return (await this.careerService()).myTournament(LOCAL_OWNER, id, body); }
   async careerStore(id, body) { return (await this.careerService()).store(LOCAL_OWNER, id, body); }
+  async careerSocial(id, body) { return (await this.careerService()).social(LOCAL_OWNER, id, body); }
   async deleteCareer(id) { return (await this.careerService()).deleteCareer(LOCAL_OWNER, id); }
   // ---- user data (dev stand-in) ----
   async getRosters() { return store.get('rosters', []); }
@@ -333,6 +334,7 @@ export class RemoteAdapter {
   async careerSpots(id, body) { return this.req('POST', '/career/' + encodeURIComponent(id) + '/spots', body); }
   async careerTournament(id, body) { return this.req('POST', '/career/' + encodeURIComponent(id) + '/tournament', body); }
   async careerStore(id, body) { return this.req('POST', '/career/' + encodeURIComponent(id) + '/store', body); }
+  async careerSocial(id, body) { return this.req('POST', '/career/' + encodeURIComponent(id) + '/social', body); }
   async getItemShop() {
     // item_shop.json is a static file. The server does not sell Item Shop cosmetics yet (it has no copy of the file).
     const doc = await fetch(CONFIG.ITEM_SHOP_URL).then((r) => (r.ok ? r.json() : null)).catch(() => null);
