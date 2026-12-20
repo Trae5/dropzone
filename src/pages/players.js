@@ -3,6 +3,7 @@ import { Portrait, portraitFor, PortraitCredit } from '../components/portrait.js
 import { Card, PlayerCard, Table, Badge, Fact, SourceLink, AsOf, StatBar, Tabs, EmptyState, PageHead, TextField, ChoiceField, LinkButton, fmtNum, fmtMoney, fmtPct, fmtDate } from '../components/ui.js';
 import { DataState, DataStamp, regionOptions } from './common.js';
 import { RATING_DEFS, OVR_HOW } from '../sim/ratings.js';
+import { Page } from '../components/layout.js';
 
 export async function PlayersPage({ api }) {
   const st = { q: '', region: 'ALL', team: 'ALL', sort: 'pr' };
@@ -20,7 +21,7 @@ export async function PlayersPage({ api }) {
     ChoiceField({ label: 'Team', select: true, options: [{ value: 'ALL', label: 'All teams' }, { value: 'NONE', label: 'No team listed' }, ...teams.map((t) => ({ value: t, label: t }))], value: 'ALL', onChange: (v) => { st.team = v; results.update(); } }),
     ChoiceField({ label: 'Sort by', options: [{ value: 'pr', label: 'PR' }, { value: 'earnings', label: 'Earnings' }, { value: 'ovr', label: 'Sim OVR' }, { value: 'handle', label: 'A to Z' }], value: 'pr', onChange: (v) => { st.sort = v; results.update(); } }));
   results.update();
-  return h('div.page', PageHead('Players', 'Real Fortnite pros. Every stat is sourced; anything without a source shows “No data”.'), DataStamp(ds), Card({}, filters), results.el);
+  return Page({ layout: 'list', section: 'competitive', active: '#/players' }, PageHead('Players', 'Real Fortnite pros. Every stat is sourced; anything without a source shows “No data”.'), DataStamp(ds), Card({}, filters), results.el);
 }
 
 const range = (f) => (f && (f.from || f.to) ? `${fmtDate(f.from) || '?'} to ${fmtDate(f.to) || '?'}` : '');
@@ -33,7 +34,7 @@ export async function PlayerPage({ api, params }) {
   const p = await api.getPlayer(decodeURIComponent(params[0]));
   if (!p) {
     const ds = await api.dataset();
-    return h('div.page', PageHead('Player not found'), ds.players.length ? EmptyState({ title: 'No player with that id', action: LinkButton('Back to players', '#/players') }) : DataState(ds.status, ds.message));
+    return Page({ layout: 'detail', section: 'competitive', active: '#/players' }, PageHead('Player not found'), ds.players.length ? EmptyState({ title: 'No player with that id', action: LinkButton('Back to players', '#/players') }) : DataState(ds.status, ds.message));
   }
   const sk = p.skills, s = sk.stats;
   const recent = p.placements.slice(0, 5);
@@ -62,7 +63,7 @@ export async function PlayerPage({ api, params }) {
   const pt = p.isDevFixture ? null : portraitFor(p.id);
   const credit = PortraitCredit(pt); // only when a real, licensed photo is shown
   const face = Portrait({ handle: p.handle, playerId: p.id, portrait: pt, size: 'lg', dev: p.isDevFixture, onFallback: () => credit && credit.parentNode && credit.parentNode.removeChild(credit) });
-  return h('div.page.profile',
+  return Page({ layout: 'detail', section: 'competitive', active: '#/players', cls: 'profile' },
     h('a.back', { href: '#/players' }, '← Players'),
     h('header.prof-head',
       h('div.prof-face', face, credit),

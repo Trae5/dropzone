@@ -1,10 +1,11 @@
 // Privacy: plain statement of what DropZone stores. Kept short; many players are students.
 import { h } from '../components/dom.js';
 import { Card, PageHead } from '../components/ui.js';
+import { Page } from '../components/layout.js';
 
 export async function PrivacyPage() {
   const li = (t) => h('li', t);
-  return h('div.page.page-privacy',
+  return Page({ layout: 'detail', section: 'account', active: '#/privacy', cls: 'page-privacy' },
     PageHead('Privacy', 'What DropZone stores, and what it does not.'),
     Card({ title: 'If you play without an account' },
       h('p', 'Everything stays in this browser (IndexedDB or local storage): your careers, a career draft, your settings. Nothing is sent to a server. Clearing site data or using "Reset all data" in Settings removes it.')),

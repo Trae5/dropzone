@@ -5,10 +5,11 @@ import { simulateTournament, genericField, teamStrength } from '../sim/engine.js
 import { scoringRows } from '../sim/scoring.js';
 import { SCORING } from '../sim/config.js';
 import { memberOf } from './draft.js';
+import { Page } from '../components/layout.js';
 
 export async function TournamentsPage({ api }) {
   const [t, sims, ds] = await Promise.all([api.getTournaments(), api.getSimResults(), api.dataset()]);
-  return h('div.page', PageHead('Tournaments', 'Run seeded FNCS-style sims, or look back at real events with their sources.'),
+  return Page({ layout: 'list', section: 'play', active: '#/tournaments' }, PageHead('Tournaments', 'Run seeded FNCS-style sims, or look back at real events with their sources.'),
     Card({ title: 'Simulated formats', kicker: 'DropZone formats' },
       h('div.feat', t.formats.map((f) => h('a.feat-card', { href: `#/tournaments/${f.id}` },
         h('div.feat-top', Badge('simulated'), h('span.feat-mode', f.mode)), h('div.feat-name', f.name),
@@ -49,9 +50,9 @@ export function buildField({ format, rosters = [], players = [], useReal = true,
 export async function TournamentPage({ api, params }) {
   const id = decodeURIComponent(params[0]);
   const t = await api.getTournament(id);
-  if (!t) return h('div.page', PageHead('Tournament not found'), EmptyState({ title: 'No event with that id', action: LinkButton('Back to tournaments', '#/tournaments') }));
+  if (!t) return Page({ layout: 'detail', section: 'play', active: '#/tournaments' }, PageHead('Tournament not found'), EmptyState({ title: 'No event with that id', action: LinkButton('Back to tournaments', '#/tournaments') }));
   if (t.type === 'official') {
-    return h('div.page', h('a.back', { href: '#/tournaments' }, '← Tournaments'),
+    return Page({ layout: 'detail', section: 'play', active: '#/tournaments' }, h('a.back', { href: '#/tournaments' }, '← Tournaments'),
       PageHead(t.name, `${fmtDate(t.date)}${t.region ? ' · ' + t.region : ''}${t.mode ? ' · ' + t.mode : ''}`),
       h('p.datastamp', Badge('historical'), ' Real result. ', SourceLink(t, `Source: ${t.sourceName}`), t.asOf ? ` · checked ${fmtDate(t.asOf)}` : ''),
       Card({ title: 'Final standings' }, Table({ empty: 'No standings in the data file for this event.', columns: [
@@ -94,7 +95,7 @@ export async function TournamentPage({ api, params }) {
       ChoiceField({ label: 'Game', options: res.matches.map((m, i) => ({ value: i, label: `G${m.game}` })), value: 0, onChange: drawGame }), games]);
     drawGame(0);
   };
-  return h('div.page', h('a.back', { href: '#/tournaments' }, '← Tournaments'),
+  return Page({ layout: 'detail', section: 'play', active: '#/tournaments' }, h('a.back', { href: '#/tournaments' }, '← Tournaments'),
     PageHead(t.name, t.blurb),
     h('p.datastamp', Badge('simulated'), ` DropZone format · ${t.mode} · ${t.teams} ${t.size === 1 ? 'players' : 'teams'} · ${t.games} games`),
     h('div.draft-grid',

@@ -3,6 +3,7 @@ import { h } from '../components/dom.js';
 import { PageHead, Badge, Button, Icon } from '../components/ui.js';
 import { gameClock } from '../data/saves.js';
 import { label as clockLabel } from '../engine/clock.js';
+import { Page } from '../components/layout.js';
 
 export const PLAY_LINKS = [
   { href: '#/career', icon: 'career', title: 'Career Mode', body: 'Create your own player, pick a starting era, train, and climb a 56-day season.' },
@@ -17,7 +18,7 @@ export async function PlayPage() {
   const now = h('b.clock-now', clock ? clockLabel(clock.now().day) : 'Clock unavailable');
   const unsub = clock ? clock.subscribe((i) => { now.textContent = clockLabel(i.day); }) : null;
   void unsub;
-  return h('div.page.hub',
+  return Page({ layout: 'hub', section: 'play', active: '#/play', cls: 'hub' },
     PageHead('Play', 'All game modes. Your saves stay on this device for now.'),
     h('ul.hub-list', PLAY_LINKS.map((l) => h('li', h('a.hub-row', { href: l.href }, Icon(l.icon), h('span.hub-main', h('span.hub-t', l.title), h('span.hub-b', l.body)))))),
     h('section.clock',

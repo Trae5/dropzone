@@ -2,6 +2,7 @@ import { h } from '../components/dom.js';
 import { Card, PageHead, Toggle, ChoiceField, ConfirmButton, toast, Badge, fmtDate } from '../components/ui.js';
 import { isPreview } from '../components/dom.js';
 import { CONFIG } from '../data/config.js';
+import { Page } from '../components/layout.js';
 
 export function applySettings(s) {
   if (typeof document === 'undefined') return;
@@ -14,7 +15,7 @@ export async function SettingsPage({ api, refresh }) {
   const s = await api.getSettings();
   const ds = await api.dataset();
   const save = async (patch, msg) => { Object.assign(s, patch); await api.saveSettings(s); applySettings(s); toast(msg); };
-  return h('div.page', PageHead('Settings'),
+  return Page({ layout: 'form', section: 'account', active: '#/settings' }, PageHead('Settings'),
     Card({ title: 'Display' },
       ChoiceField({ label: 'Motion', options: [{ value: 'system', label: 'Match my device' }, { value: 'reduce', label: 'Reduce' }, { value: 'full', label: 'Full' }], value: s.reducedMotion, onChange: (v) => save({ reducedMotion: v }, 'Motion setting saved') }),
       Toggle({ label: 'Compact tables', checked: s.compactTables, onChange: (v) => save({ compactTables: v }, v ? 'Compact tables on' : 'Compact tables off') })),
