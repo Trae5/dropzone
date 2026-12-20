@@ -4,6 +4,7 @@ import { Card, Badge, PageHead, LinkButton, EmptyState, ErrorState, Skeleton, fm
 import { Portrait } from '../components/portrait.js';
 import { DIVISIONS } from '../engine/config.js';
 import { STEPS } from '../engine/creation.js';
+import { Page } from '../components/layout.js';
 
 export function CareerCard(c) {
   const div = (DIVISIONS[c.division] && DIVISIONS[c.division].label) || `Division ${c.division}`;
@@ -19,7 +20,7 @@ export function CareerCard(c) {
 }
 
 export async function CareerPage({ api }) {
-  const root = h('div.page.page-career');
+  const root = Page({ layout: 'list', section: 'career', active: '#/career', cls: 'page-career' });
   const body = h('div');
   root.appendChild(PageHead('Career Mode', 'Create a player, train, enter events and climb the divisions. Everything in a career is simulated.',
     LinkButton('New career', '#/career/new', 'primary')));

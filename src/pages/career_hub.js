@@ -1,4 +1,4 @@
-// Career Hub: one career's game shell. Six sections (Career Hub, Training, Calendar, Club, Store, Career History)
+// Career Hub: one career's game shell. Six sections (Center, Training, Calendar, Club, Store, Career; renamed in Build U)
 // under a stats header; the Career Hub section is the overview (calendar strip, seasonal lobby, sidebar). Build H. Every panel reads the saved state and every action goes
 // through the api (advance / register / decide / plan), so the engine stays the single source of truth.
 import { h, clear } from '../components/dom.js';
@@ -15,14 +15,15 @@ import { sessionOutlook, attrCap } from '../engine/training.js';
 import { EVENT_TYPES, eligibility, upcomingEvents, dayLabel, todayEvent, rankFor, levelFor, ordinal } from '../engine/career.js';
 import { ovrOf } from '../engine/creation.js';
 import { FOCUS, PARTNERS, focusMultipliers, focusPreview, partnerBonus, jobPreview, streamPreview, JOB_HOURS, LIFE_ACTIVITIES, firstStepsView, attrTrend } from '../engine/life.js';
+import { Page } from '../components/layout.js';
 
 export const HUB_TABS = [
-  { id: '', label: 'Career Hub', icon: 'M3 11l9-7 9 7v9h-6v-6H9v6H3z' },
+  { id: '', label: 'Center', icon: 'M3 11l9-7 9 7v9h-6v-6H9v6H3z' },
   { id: 'training', label: 'Training', icon: 'M4 10h3v4H4zm13 0h3v4h-3zM7 11h10v2H7zM2 9h2v6H2zm18 0h2v6h-2z' },
   { id: 'calendar', label: 'Calendar', icon: 'M4 5h16v15H4zm0 4h16M8 3v4m8-4v4' },
   { id: 'club', label: 'Club', icon: 'M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z' },
   { id: 'store', label: 'Store', icon: 'M4 8h16l-1 12H5zm4 0a4 4 0 0 1 8 0' },
-  { id: 'career', label: 'Career History', icon: 'M4 20V10m6 10V4m6 16v-7m4 7H2' },
+  { id: 'career', label: 'Career', icon: 'M4 20V10m6 10V4m6 16v-7m4 7H2' },
 ];
 // old sub-routes still open (they now live inside Career)
 const TAB_ALIAS = { stats: 'career', history: 'career' };
@@ -96,7 +97,7 @@ export async function CareerHubPage({ api, params = [] }) {
   const id = params[0];
   const raw = TAB_ALIAS[params[1]] || params[1] || '';
   const tab = HUB_TABS.some((t) => t.id === raw) ? raw : '';
-  const root = h('div.page.page-hub.dzh-page');
+  const root = Page({ layout: 'hub', cls: 'page-hub dzh-page' });
   let view = null, busy = false, lastReport = null;
   // UI-only choices (not saved until confirmed)
   let routine = { activity: 'training', sessionId: 'aim', hours: 8 };

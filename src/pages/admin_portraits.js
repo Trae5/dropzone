@@ -6,6 +6,7 @@ import { Card, PageHead, Button, TextField, LinkButton } from '../components/ui.
 import { Portrait, portraitFor } from '../components/portrait.js';
 import { portraitProblems } from '../data/schema.js';
 import { DataState } from './common.js';
+import { Page } from '../components/layout.js';
 
 export const SAVE_LABEL = 'Coming in phase 2 (needs backend)';
 
@@ -15,7 +16,7 @@ export async function AdminPortraitsPage({ api }) {
   const ds = await api.dataset();
   const head = PageHead('Portrait admin', 'Add or change a pro’s licensed photo. Owners and admins only.', LinkButton('Credits', '#/credits'));
   const rules = h('p.muted.small', 'Only https images with a recorded license or written permission can be saved. Edits write the portrait record and an audit row; they never change the player record.');
-  if (!ds.players.length) return h('div.page', head, Card({}, rules, h('p.coming.save-soon', { 'data-save': 'disabled' }, h('span.badge.badge-soon', SAVE_LABEL))), DataState(ds.status, ds.message));
+  if (!ds.players.length) return Page({ layout: 'admin', section: 'account', active: '#/admin/portraits' }, head, Card({}, rules, h('p.coming.save-soon', { 'data-save': 'disabled' }, h('span.badge.badge-soon', SAVE_LABEL))), DataState(ds.status, ds.message));
 
   const st = { id: ds.players[0].id };
   const editor = region(() => {
@@ -46,5 +47,5 @@ export async function AdminPortraitsPage({ api }) {
       h('span.muted.small', cur ? cur.license : 'initials'),
       Button('Show', () => { st.id = p.id; editor.update(); }, 'ghost'));
   }));
-  return h('div.page', head, Card({}, rules), Card({ title: 'Selected player' }, editor.el), Card({ title: `Players (${ds.players.length})` }, rows));
+  return Page({ layout: 'admin', section: 'account', active: '#/admin/portraits' }, head, Card({}, rules), Card({ title: 'Selected player' }, editor.el), Card({ title: `Players (${ds.players.length})` }, rows));
 }

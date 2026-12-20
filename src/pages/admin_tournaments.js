@@ -9,6 +9,7 @@ import { TournamentLogo, setTournamentImageIndex } from '../components/tournamen
 import { readImageFile } from './career_wizard.js';
 import { HISTORY_ERAS, HISTORY_REGIONS, MODES, CATEGORIES, STAGE_KINDS, VERIFIED, SOURCE_KINDS, IMAGE_KINDS,
   normalizeTournament, toRaw, completeness, findDuplicates, regionLabel } from '../data/history.js';
+import { Page } from '../components/layout.js';
 
 export const ADMIN_ONLY = 'Owners and admins only';
 const ADMIN_ROLES = ['owner', 'admin'];
@@ -52,11 +53,11 @@ export async function AdminTournamentsPage({ api }) {
   let role = null;
   try { role = await api.historyAdminRole(); } catch { role = null; }
   if (!ADMIN_ROLES.includes(role)) {
-    return h('div.page', head, Card({}, h('p.state-title', ADMIN_ONLY), h('p.muted', 'Sign in with an owner or admin account to edit tournament records.')));
+    return Page({ layout: 'admin', section: 'account', active: '#/admin/tournaments' }, head, Card({}, h('p.state-title', ADMIN_ONLY), h('p.muted', 'Sign in with an owner or admin account to edit tournament records.')));
   }
   let data;
   try { data = await api.getHistory(true); } catch {
-    return h('div.page', head, ErrorState({ title: 'Tournament records could not load', body: 'Try again in a moment.' }));
+    return Page({ layout: 'admin', section: 'account', active: '#/admin/tournaments' }, head, ErrorState({ title: 'Tournament records could not load', body: 'Try again in a moment.' }));
   }
 
   const st = { raw: blankRaw(), image: null, imageSource: '', imageKind: 'logo', msg: '', importText: '', preview: null, importMsg: '' };
@@ -194,7 +195,7 @@ export async function AdminTournamentsPage({ api }) {
   });
 
   editor.update(); importer.update(); lists.update();
-  return h('div.page.adm-tournaments', head,
+  return Page({ layout: 'admin', section: 'account', active: '#/admin/tournaments', cls: 'adm-tournaments' }, head,
     Card({ title: 'Add or edit a tournament' }, editor.el),
     Card({ title: 'Bulk import' }, importer.el),
     lists.el);

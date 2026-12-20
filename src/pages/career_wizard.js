@@ -10,6 +10,7 @@ import { ATTRIBUTES, ATTR_KEYS, DIFFICULTIES, CAREER_TYPES, DEV_SPEEDS, BASE_STA
   GROWTH_DIFFICULTIES, TOURNAMENT_DIFFICULTIES, ROLES, DEVICES, PLAYSTYLES, FORMATS, REGIONS } from '../engine/config.js';
 import { YEAR_RANGE, eraFor } from '../engine/eras.js';
 import { newCreationId } from '../data/career_service.js';
+import { Page } from '../components/layout.js';
 
 const COUNTRY_NAMES = { US: 'United States', CA: 'Canada', MX: 'Mexico', BR: 'Brazil', AR: 'Argentina', GB: 'United Kingdom', FR: 'France', DE: 'Germany',
   ES: 'Spain', IT: 'Italy', NL: 'Netherlands', PL: 'Poland', SE: 'Sweden', NO: 'Norway', DK: 'Denmark', FI: 'Finland', RU: 'Russia', UA: 'Ukraine', TR: 'Türkiye',
@@ -57,7 +58,7 @@ export function pickerButton(take) {
 }
 
 export async function CareerWizardPage({ api }) {
-  const root = h('section.page.wizard');
+  const root = Page({ layout: 'wizard', cls: 'wizard', tag: 'section' });
   root.appendChild(Skeleton({ lines: 4 }));
   let careers = [], draft = null, eras = null;
   try {
