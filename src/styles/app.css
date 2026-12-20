@@ -865,6 +865,24 @@ dl.admin-fields dd { margin: 0; word-break: break-all; }
   background: rgba(1,17,52,.55); color: var(--text); cursor: pointer; text-align: left; font: inherit; }
 .map-poi[aria-pressed="true"] { border-color: var(--blue2); background: rgba(22,139,255,.18); }
 .map-diff-h { font-size: 14px; margin: 10px 0 4px; }
+.map-marker.chg-returned .map-dot { background: var(--blue2); }
+/* Phase 2: chapter tabs, season picker, grouped POI rows (plain text, lazily chunked), change badges. */
+.map-chapter-tabs, .map-selector { display: block; margin: 0 0 12px; }
+.map-season-pick { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.map-season-link[aria-current="page"] { border-color: var(--blue2); background: rgba(22,139,255,.18); }
+.map-poi-counts { margin: 0 0 8px; color: var(--muted); }
+.map-poi-row { padding: 6px 10px; border-radius: var(--r-sm); border: 1px solid var(--dz-cardline); background: rgba(1,17,52,.55); content-visibility: auto; contain-intrinsic-size: auto 44px; }
+.map-poi-meta { flex: 1 1 12ch; min-width: 0; }
+.map-poi-src { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.map-chg { font-size: 11.5px; }
+.map-chg.chg-added { color: var(--ok); }
+.map-chg.chg-removed { color: var(--bad, #FF6B6B); }
+.map-chg.chg-renamed, .map-chg.chg-changed { color: var(--warn); }
+.map-chg.chg-returned { color: var(--blue2); }
+.map-chg.chg-kept { color: var(--dim); }
+.map-poi-row.chg-removed strong { text-decoration: line-through; opacity: .8; }
+.map-more { margin-top: 8px; min-height: 40px; }
+.map-diff-g ul { margin: 0; padding-left: 18px; }
 @media (min-width: 640px) { .map-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (min-width: 980px) { .map-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); } .map-stage { max-height: 72vh; } }
 
