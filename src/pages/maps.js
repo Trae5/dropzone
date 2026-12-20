@@ -3,10 +3,10 @@
 // are verified (status "available"); otherwise it shows a clear placeholder and never another season's map.
 // The viewer is lightweight: one lazy-loaded image, CSS transforms for pan/zoom, pointer events for drag and pinch.
 // ARIA controls only (no native form tags).
-import { h } from '../components/dom.js';
-import { Card, PageHead, LinkButton, EmptyState, ErrorState } from '../components/ui.js';
+import { h, append } from '../components/dom.js';
+import { Card, PageHead, LinkButton, EmptyState, ErrorState, Tabs } from '../components/ui.js';
 import { Page } from '../components/layout.js';
-import { MAP_NOT_VERIFIED, STATUS_LABEL, VERIFIED_LABEL, seasonImage, markersOf, previousOf, diffSeasons, periodOf } from '../data/maps.js';
+import { MAP_NOT_VERIFIED, STATUS_LABEL, VERIFIED_LABEL, CHANGE_LABEL, seasonImage, markersOf, previousOf, diffSeasons, periodOf } from '../data/maps.js';
 
 const NV = MAP_NOT_VERIFIED;
 const LIST = { layout: 'list', section: 'competitive', active: '#/maps', cls: 'maps' };
@@ -16,6 +16,8 @@ const PENDING_TEXT = {
   unavailable: 'Map image pending: no verified image for this season yet.',
   'image pending license': 'Map image pending licence: an image was found, but its licence or permission is not confirmed yet.',
 };
+const POI_CHUNK = 40; // POI rows are rendered in chunks ("Show more") to stay light on slow browsers
+const CHANGE_ORDER = ['added', 'returned', 'renamed', 'changed', 'removed', 'kept', null];
 const ZMIN = 1; const ZMAX = 6; const STEP = 1.25;
 
 async function loadMaps(api) { try { return await api.getMaps(); } catch { return null; } }
@@ -51,12 +53,14 @@ export async function MapsPage({ api }) {
   if (!data.chapters.length) {
     return Page({ ...LIST }, top, EmptyState({ title: 'No maps yet', body: 'Run tools/import_maps.py to build the map database.' }));
   }
+  // Only the chosen chapter's tiles are rendered (ARIA tabs, no native form controls).
+  const tabs = data.chapters.map((c) => ({ id: String(c.chapter), label: c.name, render: () => Card({ title: c.name, kicker: c.countVerified ? `${c.seasons.length} seasons` : (c.countNote || 'Season count not verified'), class: 'map-chapter' },
+    c.seasons.length
+      ? h('div.map-grid', c.seasons.map(SeasonTile))
+      : h('p.muted.small', 'Seasons for this chapter are added once their count and details are verified.')) }));
   return Page({ ...LIST }, top,
     h('p.muted.small.map-note', MAPS_NOTE),
-    data.chapters.map((c) => Card({ title: c.name, kicker: c.countVerified ? `${c.seasons.length} seasons` : (c.countNote || 'Season count not verified'), class: 'map-chapter' },
-      c.seasons.length
-        ? h('div.map-grid', c.seasons.map(SeasonTile))
-        : h('p.muted.small', 'Seasons for this chapter are added once their count and details are verified.'))));
+    h('div.map-chapter-tabs', { 'aria-label': 'Choose a chapter' }, Tabs(tabs, { active: tabs[0].id })));
 }
 
 // ---------- viewer ----------
@@ -136,6 +140,36 @@ export function MapViewer(se, { onSelect } = {}) {
   return { el: h('div.map-viewer', controls, stage), select, state: st, zoomCenter, reset };
 }
 
+// Chapter tabs + season links covering every chapter (1..7 and Infinite). Only the open chapter's seasons render.
+export function SeasonSelector(data, se) {
+  const tabs = data.chapters.map((c) => ({ id: String(c.chapter), label: c.name, render: () => (c.seasons.length
+    ? h('ul.map-season-pick', { 'aria-label': `${c.name} seasons` }, c.seasons.map((x) => h('li', h('a.chip.map-season-link', {
+      href: `#/maps/${x.id}`, 'aria-current': x.id === se.id ? 'page' : null }, x.label.replace(`${c.name} · `, ''), x.name ? h('span.muted.small', ` ${x.name}`) : null))))
+    : h('p.muted.small', 'No seasons recorded for this chapter yet.')) }));
+  return h('nav.map-selector', { 'aria-label': 'Season selector' }, Tabs(tabs, { active: String(se.chapter) }));
+}
+
+const poiMeta = (p) => [p.type || 'Type not verified', CHANGE_LABEL[p.change] || null, p.previousName ? `formerly ${p.previousName}` : null, p.grid].filter(Boolean).join(' · ');
+const changeBadge = (c) => (c ? h('span.badge.map-chg', { class: `chg-${c}` }, CHANGE_LABEL[c] || c) : null);
+
+// Lazily rendered POI rows: first POI_CHUNK, then "Show more" appends the next chunk.
+function LazyList(items, row, label) {
+  const ul = h('ul.map-poi-list', { 'aria-label': label });
+  const more = h('button.btn.btn-ghost.map-more', { type: 'button' });
+  let shown = 0;
+  const step = () => {
+    append(ul, items.slice(shown, shown + POI_CHUNK).map(row));
+    shown = Math.min(items.length, shown + POI_CHUNK);
+    const left = items.length - shown;
+    more.textContent = `Show more (${left} left)`;
+    more.hidden = left <= 0;
+    if (more.style) more.style.display = left <= 0 ? 'none' : '';
+  };
+  more.addEventListener('click', step);
+  step();
+  return h('div.map-lazy', ul, items.length > POI_CHUNK ? more : null);
+}
+
 function ChangeList(title, items, fmt) {
   return items.length ? h('div.map-diff-g', h('h3.map-diff-h', `${title} (${items.length})`), h('ul.small', items.map((x) => h('li', fmt(x))))) : null;
 }
@@ -163,8 +197,18 @@ export async function MapViewerPage({ api, params }) {
     listBtns.forEach((b) => b.setAttribute('aria-pressed', String(!!p && b.dataset.name === p.name)));
   } }) : null;
   const marked = markersOf(se);
-  const poiList = live.length
-    ? h('ul.map-poi-list', live.map((p) => {
+  const sorted = [...pois].sort((a, b) => CHANGE_ORDER.indexOf(a.change) - CHANGE_ORDER.indexOf(b.change));
+  const counts = CHANGE_ORDER.filter(Boolean).map((c) => [c, pois.filter((p) => p.change === c).length]).filter(([, n]) => n);
+  const srcLink = (p) => (p.sourceUrls.length ? p.sourceUrls.map((u, i) => [i ? ' ' : '', ext(u, p.sourceUrls.length > 1 ? `Source ${i + 1}` : 'Source')]) : h('span.muted.small', 'No source yet'));
+  // Without a map image there is nothing to point at, so rows are plain text (no buttons) to keep the page light.
+  const plainRow = (p) => h('li.map-poi-row', { class: p.change ? `chg-${p.change}` : null },
+    h('strong', p.name), ' ', changeBadge(p.change), h('span.muted.small.map-poi-meta', poiMeta(p)), h('span.map-poi-src', srcLink(p), vBadge(p.verified)));
+  const poiList = !pois.length
+    ? h('p.muted.small', 'No points of interest are recorded for this season yet. They are added once verified from sources.')
+    : !viewer
+      ? h('div', counts.length ? h('p.small.map-poi-counts', counts.map(([c, n], i) => [i ? ' · ' : '', `${CHANGE_LABEL[c]} ${n}`])) : null,
+        LazyList(sorted, plainRow, `${se.label} points of interest`))
+      : h('ul.map-poi-list', live.map((p) => {
       const mi = marked.indexOf(p);
       const b = h('button.map-poi', { type: 'button', 'aria-pressed': 'false', 'data-name': p.name, on: { click: () => {
         if (viewer && mi >= 0) viewer.select(mi, true);
@@ -172,8 +216,7 @@ export async function MapViewerPage({ api, params }) {
       } } }, h('strong', p.name), h('span.muted.small', [p.type, p.change, p.grid].filter(Boolean).join(' · ') || NV));
       listBtns.push(b);
       return h('li', b, p.sourceUrl ? ext(p.sourceUrl, 'Source') : h('span.muted.small', 'No source yet'), vBadge(p.verified));
-    }))
-    : h('p.muted.small', 'No points of interest are recorded for this season yet. They are added once verified from sources.');
+    }));
 
   const diff = diffSeasons(prevSe, se);
   const diffBody = prevSe
@@ -181,28 +224,34 @@ export async function MapViewerPage({ api, params }) {
       h('p.small', 'Compared with ', h('a', { href: `#/maps/${prevSe.id}` }, `${prevSe.label}${prevSe.name ? ` (${prevSe.name})` : ''}`), '.'),
       ChangeList('Added', diff.added, (x) => x.name), ChangeList('Removed', diff.removed, (x) => x.name),
       ChangeList('Renamed', diff.renamed, (x) => (x.from ? `${x.from} → ${x.name}` : `${x.name} (previous name not verified)`)),
-      ChangeList('Changed', diff.changed, (x) => x.name),
-      !(diff.added.length || diff.removed.length || diff.renamed.length || diff.changed.length)
+      ChangeList('Changed', diff.changed, (x) => x.name), ChangeList('Returned', diff.returned, (x) => x.name),
+      !(diff.added.length || diff.removed.length || diff.renamed.length || diff.changed.length || diff.returned.length)
         ? h('p.muted.small', diff.prevResearched && diff.curResearched ? 'No point-of-interest changes recorded.' : 'Changes appear once both seasons\' points of interest are verified.')
         : null)
-    : h('p.muted.small', 'No earlier season to compare with.');
+    : (diff.explicit ? h('div', ChangeList('Added', diff.added, (x) => x.name), ChangeList('Removed', diff.removed, (x) => x.name),
+      ChangeList('Renamed', diff.renamed, (x) => (x.from ? `${x.from} → ${x.name}` : x.name)), ChangeList('Changed', diff.changed, (x) => x.name),
+      ChangeList('Returned', diff.returned, (x) => x.name)) : h('p.muted.small', 'No earlier season to compare with.'));
 
   return Page({ ...DETAIL }, PageHead(se.label, se.name || `Season name ${NV.toLowerCase()}`,
     LinkButton('All maps', '#/maps'),
     prevSe ? LinkButton('Previous season', `#/maps/${prevSe.id}`, 'ghost') : null,
     nextSe ? LinkButton('Next season', `#/maps/${nextSe.id}`, 'ghost') : (data.seasons[idx + 1] ? LinkButton('Next', `#/maps/${data.seasons[idx + 1].id}`, 'ghost') : null)),
+  SeasonSelector(data, se),
   Card({ title: 'Map', class: 'map-card' },
     viewer ? viewer.el : Pending(se, true),
     viewer ? selOut : null,
     img ? h('p.muted.small.map-credit', se.credit ? `Image: ${se.credit}` : 'Image credit not recorded', se.license ? ` · ${se.license}` : '',
       se.sourceUrl ? [' · ', ext(se.sourceUrl, 'Source page')] : null) : null),
-  Card({ title: `Points of interest (${live.length})` }, viewer ? null : selOut, poiList),
+  Card({ title: `Points of interest (${viewer ? live.length : pois.length})`, kicker: viewer ? null : 'Listed with their change this season' }, poiList),
   Card({ title: 'Season facts' }, h('dl.hfacts',
     h('dt', 'Season name'), h('dd', se.name || NV),
     h('dt', 'Release period'), h('dd', periodOf(se)),
     h('dt', 'Map image'), h('dd', statusBadge(se.status)),
     h('dt', 'Verification'), h('dd', vBadge(se.verified)),
-    h('dt', 'Sources'), h('dd', se.sources.length ? se.sources.map((u, i) => [i ? ' · ' : '', ext(u, `Source ${i + 1}`)]) : NV)),
+    h('dt', 'Sources'), h('dd', se.sources.length ? se.sources.map((u, i) => [i ? ' · ' : '', ext(u, `Source ${i + 1}`)]) : NV),
+    h('dt', 'Notes'), h('dd', se.notes || NV),
+    // Credit text only: the image itself is never loaded or linked until its licence is verified.
+    !img && (se.license || se.sourceUrl) ? [h('dt', 'Image licence'), h('dd', se.license || NV, se.sourceUrl ? [' · ', ext(se.sourceUrl, 'Image file page')] : null)] : null),
   se.flags.length ? h('ul.small', se.flags.map((f) => h('li', f))) : null),
   Card({ title: 'Changes from previous season' }, diffBody),
   se.storm ? Card({ title: 'Storm' }, h('p.small', se.storm.notes), se.storm.sourceUrl ? h('p.small', ext(se.storm.sourceUrl, 'Source')) : null) : null);
