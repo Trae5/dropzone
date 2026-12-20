@@ -1083,3 +1083,21 @@ img, svg, video { max-width: 100%; }
 .pro-rowlink:hover { color: #45B5FF; }
 .pros .page-head { margin-bottom: 10px; }
 .adm-pros .adm-batch { display: grid; gap: 10px; margin-top: 12px; }
+
+/* Build D: Career Store (Item Shop, Gear, Locker, Device, Move). Light: no shadows/filters, flat grids. */
+.store-head { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 12px; border: 1px solid rgba(69,181,255,.25); border-radius: 12px; background: #0d1a33; }
+.store-stat { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.store-stat b { color: #fff; font-size: 16px; overflow-wrap: anywhere; }
+.store-stat-l { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: #8fb3e0; }
+.store-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.store-tab { flex: 1 1 auto; min-height: 40px; padding: 8px 12px; border: 1px solid rgba(69,181,255,.3); border-radius: 10px; background: #0b1530; color: #cfe0ff; font: inherit; cursor: pointer; }
+.store-tab[aria-selected="true"] { background: #1e6bff; border-color: #45B5FF; color: #fff; }
+.store-tab:focus-visible { outline: 2px solid #45B5FF; outline-offset: 2px; }
+.store-panel { min-width: 0; }
+.store-grid { display: grid; grid-template-columns: repeat(1, minmax(0, 1fr)); gap: 10px; }
+.store-item { display: flex; flex-direction: column; gap: 6px; padding: 10px; border: 1px solid rgba(69,181,255,.18); border-radius: 10px; background: #0b1530; min-width: 0; }
+.store-item-top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; align-items: baseline; }
+.store-tx li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; padding: 6px 0; border-bottom: 1px solid rgba(69,181,255,.12); }
+.store-amt { font-variant-numeric: tabular-nums; color: #fff; font-weight: 700; }
+@media (min-width: 640px) { .store-head { grid-template-columns: repeat(4, minmax(0, 1fr)); } .store-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 980px) { .store-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
