@@ -12,11 +12,14 @@ export const HISTORY_ERAS = [
   { id: 'fncs-2024', title: '2024 FNCS Season', years: [2024], chapter: null, note: '' },
   { id: 'fncs-2025', title: '2025 FNCS Season', years: [2025], chapter: null, note: '' },
   { id: 'fncs-2026', title: '2026 FNCS Season', years: [2026], chapter: null, note: '' },
+  { id: 'fncs-2027', title: '2027 (Upcoming)', years: [2027], chapter: null, note: 'Announced 2027 events only, shown as Upcoming.' },
 ];
+export const LAST_YEAR = 2027;
 export const ERA_IDS = HISTORY_ERAS.map((e) => e.id);
 
 // Regions as named in the spec. A record lists only the regions that actually took part.
 export const HISTORY_REGIONS = [
+  { id: 'NA', label: 'North America (one region)' },
   { id: 'NAE', label: 'NA East' }, { id: 'NAW', label: 'NA West' }, { id: 'NAC', label: 'NA Central' },
   { id: 'EU', label: 'Europe' }, { id: 'BR', label: 'Brazil' }, { id: 'ASIA', label: 'Asia' },
   { id: 'OCE', label: 'Oceania' }, { id: 'ME', label: 'Middle East' },
@@ -101,7 +104,7 @@ export function normalizeTournament(raw) {
   if (startDate && endDate && endDate < startDate) problems.push('end date is before start date');
   let year = num(pick(r, 'year'));
   if (!year && startDate) year = Number(startDate.slice(0, 4));
-  if (year && (year < 2018 || year > 2026)) problems.push('year must be 2018 to 2026');
+  if (year && (year < 2018 || year > LAST_YEAR)) problems.push(`year must be 2018 to ${LAST_YEAR}`);
   let era = s(pick(r, 'era', 'era_id', 'eraId'), 20);
   if (era && !ERA_IDS.includes(era)) { problems.push(`unknown era "${era}"`); era = null; }
   if (!era && year) era = eraForYear(year);
@@ -139,6 +142,12 @@ export function normalizeTournament(raw) {
     ? { amount: num(typeof pp === 'object' ? pp.amount : pp), currency: s(pp.currency, 3) || 'USD' } : null;
   const cosmeticRewards = list(pick(r, 'cosmetic_rewards', 'cosmeticRewards')).map((c) => (typeof c === 'string' ? { name: s(c, 120), kind: null } : { name: s(c.name, 120), kind: s(c.kind, 40) })).filter((c) => c.name);
   let verified = VERIFIED.includes(r.verified) ? r.verified : 'unverified';
+  // Researcher flags: conflicting sources and open gaps, kept word for word with where they came from.
+  const conflicts = (Array.isArray(r.conflicts) ? r.conflicts : []).map((c) => (typeof c === 'string'
+    ? { kind: 'conflict', text: s(c, 600), ref: null }
+    : { kind: c && ['gap', 'source'].includes(c.kind) ? c.kind : 'conflict', text: s(c && c.text, 600), ref: s(c && c.ref, 160) })).filter((c) => c.text).slice(0, 20);
+  const statusRaw = s(pick(r, 'event_status', 'eventStatus'), 20);
+  const eventStatus = ['Completed', 'Upcoming', 'Live', 'Cancelled'].includes(statusRaw) ? statusRaw : null;
   return {
     t: {
       id, name, series: s(pick(r, 'series', 'parent_series'), 120), era, year: year || null,
@@ -146,13 +155,18 @@ export function normalizeTournament(raw) {
       platform: s(pick(r, 'platform', 'platform_restrictions'), 80), host: pick(r, 'host') === 'third_party' || category === 'third_party' ? 'third_party' : 'epic',
       startDate, endDate, timeZone: s(pick(r, 'time_zone', 'timeZone'), 40), stages, results, prizePool, cosmeticRewards,
       qualification: s(pick(r, 'qualification'), 400), notes: s(pick(r, 'notes', 'history'), 1200), sources, verified,
+      conflicts, eventStatus, format: s(pick(r, 'format'), 400), venue: s(pick(r, 'venue'), 160),
+      regionNote: s(pick(r, 'region_note', 'regionNote'), 200), naStructure: s(pick(r, 'na_structure', 'naStructure'), 120),
+      prizeText: s(pick(r, 'prize_text', 'prizeText'), 300), resultsText: s(pick(r, 'results_text', 'resultsText'), 600),
+      dateText: s(pick(r, 'date_text', 'dateText'), 200), importRef: s(pick(r, 'import_ref', 'importRef'), 200),
     },
     problems,
   };
 }
 
 export function tournamentStatus(t, today = new Date().toISOString().slice(0, 10)) {
-  if (!t.startDate) return 'Dates not verified';
+  if (t.eventStatus === 'Cancelled') return 'Cancelled';
+  if (!t.startDate) return t.eventStatus === 'Upcoming' ? 'Upcoming' : 'Dates not verified';
   const end = t.endDate || t.startDate;
   if (end < today) return 'Completed';
   if (t.startDate > today) return 'Upcoming';
@@ -170,7 +184,9 @@ export function normalizeHistory(doc) {
     seen.add(t.id); tournaments.push(t);
   }
   tournaments.sort((a, b) => (b.startDate || String(b.year || '')).localeCompare(a.startDate || String(a.year || '')) || a.name.localeCompare(b.name));
-  return { asOf: (doc && (doc.as_of || doc.asOf)) || null, tournaments, rejected, status: tournaments.length ? 'ok' : 'empty' };
+  const notes = doc && !Array.isArray(doc) ? (doc.research_notes || doc.researchNotes) : null;
+  const researchNotes = (Array.isArray(notes) ? notes : []).map((n) => ({ kind: n && n.kind === 'gap' ? 'gap' : 'conflict', text: s(n && n.text, 600), ref: s(n && n.ref, 160) })).filter((n) => n.text).slice(0, 100);
+  return { asOf: (doc && (doc.as_of || doc.asOf)) || null, tournaments, rejected, researchNotes, status: tournaments.length ? 'ok' : 'empty' };
 }
 
 // Image manifest: tournament id -> locally stored official logo/poster. Never hotlinked: `file` must sit under
@@ -215,6 +231,8 @@ export function filterHistory(list, f = {}, today) {
     if (f.cosmetic === 'yes' && !t.cosmeticRewards.length) return false;
     if (f.prize === 'yes' && !t.prizePool) return false;
     if (f.status && tournamentStatus(t, today) !== f.status) return false;
+    if (f.verified && t.verified !== f.verified) return false;
+    if (f.conflicts === 'yes' && !(t.conflicts || []).length) return false;
     if (q) {
       const hay = [t.name, t.series, t.season, categoryLabel(t.category), t.year, ...t.results.flatMap((r) => [...r.players, r.team])].filter(Boolean).join(' ').toLowerCase();
       if (!hay.includes(q)) return false;
@@ -282,7 +300,7 @@ export function parseCsv(text) {
 // "all Fortnite tournaments" because that total is not known yet.
 export function completeness(list, images = {}) {
   const years = {};
-  for (let y = 2018; y <= 2026; y++) years[y] = list.filter((t) => t.year === y).length;
+  for (let y = 2018; y <= LAST_YEAR; y++) years[y] = list.filter((t) => t.year === y).length;
   return {
     total: list.length,
     years,
@@ -297,6 +315,9 @@ export function completeness(list, images = {}) {
     missingResults: list.filter((t) => !t.results.length).length,
     missingPrize: list.filter((t) => !t.prizePool).length,
     unverified: list.filter((t) => t.verified !== 'verified').length,
+    byVerified: Object.fromEntries(VERIFIED.map((v) => [v, list.filter((t) => t.verified === v).length])),
+    withConflicts: list.filter((t) => (t.conflicts || []).some((c) => c.kind === 'conflict')).length,
+    upcoming: list.filter((t) => tournamentStatus(t) === 'Upcoming').length,
     totalKnown: null, // not measured: never shown as 100%
   };
 }
@@ -317,7 +338,7 @@ export function applyOverlay(seedDoc, overlay) {
     if (!problems.length) byId.set(n.id, n);
   }
   for (const id of (overlay && overlay.deleted) || []) byId.delete(id);
-  return normalizeHistory({ as_of: base.asOf, tournaments: [...byId.values()].map(toRaw) });
+  return normalizeHistory({ as_of: base.asOf, research_notes: base.researchNotes, tournaments: [...byId.values()].map(toRaw) });
 }
 // Canonical -> raw (snake_case) so records round-trip through normalizeTournament and the server.
 export function toRaw(t) {
@@ -326,6 +347,43 @@ export function toRaw(t) {
     mode: t.mode, regions: t.regions, platform: t.platform, host: t.host, start_date: t.startDate, end_date: t.endDate, time_zone: t.timeZone,
     stages: t.stages.map((x) => ({ id: x.id, name: x.name, kind: x.kind, start_date: x.startDate, end_date: x.endDate, regions: x.regions, notes: x.notes })),
     results: t.results, prize_pool: t.prizePool, cosmetic_rewards: t.cosmeticRewards, qualification: t.qualification, notes: t.notes,
-    sources: t.sources, verified: t.verified,
+    sources: t.sources, verified: t.verified, conflicts: t.conflicts || [], event_status: t.eventStatus || null,
+    format: t.format || null, venue: t.venue || null, region_note: t.regionNote || null, na_structure: t.naStructure || null,
+    prize_text: t.prizeText || null, results_text: t.resultsText || null, date_text: t.dateText || null, import_ref: t.importRef || null,
   };
+}
+
+// Per-occurrence entries grouped under their parent series (Summer Skirmish Wk1..Wk8 -> "Summer Skirmish").
+export function groupBySeries(list) {
+  const groups = new Map();
+  for (const t of list) {
+    const key = t.series || t.name;
+    if (!groups.has(key)) groups.set(key, { series: key, items: [] });
+    groups.get(key).items.push(t);
+  }
+  const out = [...groups.values()];
+  for (const g of out) {
+    g.items.sort((a, b) => (a.startDate || '').localeCompare(b.startDate || '') || a.name.localeCompare(b.name));
+    g.first = g.items[0].startDate || null; g.last = g.items[g.items.length - 1].endDate || g.items[g.items.length - 1].startDate || null;
+    g.years = [...new Set(g.items.map((t) => t.year).filter(Boolean))].sort();
+  }
+  return out.sort((a, b) => (b.first || '').localeCompare(a.first || '') || a.series.localeCompare(b.series));
+}
+
+// North America's region split per year, only from what the records show. Never guessed.
+export function naStructureByYear(list) {
+  const years = {};
+  for (const t of list) {
+    if (!t.year) continue;
+    const y = years[t.year] || (years[t.year] = { year: t.year, regions: new Set(), notes: new Set() });
+    for (const r of t.regions) if (r === 'NA' || r.startsWith('NA')) y.regions.add(r);
+    if (t.naStructure) y.notes.add(t.naStructure);
+  }
+  return Object.values(years).sort((a, b) => a.year - b.year).map((y) => {
+    const regions = [...y.regions].sort();
+    let label = 'Not verified';
+    if (regions.includes('NAE') || regions.includes('NAW')) label = regions.includes('NAC') ? 'Split: NA East, NA Central, NA West' : 'Split: NA East / NA West';
+    else if (regions.includes('NA')) label = 'One NA region in these records';
+    return { year: y.year, regions, label, notes: [...y.notes], naCentralSeen: regions.includes('NAC') };
+  });
 }

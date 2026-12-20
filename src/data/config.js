@@ -5,7 +5,10 @@ export const CONFIG = {
   REAL_DATA_URL: '../data/players_real.json',
   ERAS_URL: '../data/eras.json', // sourced era rules (regions, scoring); missing -> built-in rules
   PORTRAITS_URL: '../data/portraits.json', // licensed portraits only, separate from player records
-  TOURNAMENTS_URL: '../data/tournaments.json', // Tournament History archive (real, sourced events only)
+  TOURNAMENTS_URL: '../data/tournaments.json',
+  // ^ Tournament History archive (real, sourced events only)
+  PLAYERS_URL: '../data/players.json', // Pro Player Database, built by tools/import_players.py
+  MAPS_URL: '../data/maps.json', // Real Fortnite map database, built by tools/import_maps.py
   TOURNAMENT_IMAGES_URL: '../data/tournament_images.json', // id -> locally stored official logo/poster
   // Which adapter the app uses: 'local' (works now) or 'remote' (phase 3, needs the Worker in /server deployed).
   ADAPTER: 'local',

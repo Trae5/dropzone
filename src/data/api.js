@@ -11,6 +11,8 @@ import { simRatings } from '../sim/ratings.js';
 import { createCareerService } from './career_service.js';
 import { localCareerRepo } from './career_repo.js';
 import { HISTORY_ERAS, applyOverlay, normalizeHistory, normalizeTournament, normalizeTournamentImages, previewImport, toRaw } from './history.js';
+import { normalizePros, previewCorrections } from './pros.js';
+import { normalizeMaps, previewMapCorrections } from './maps.js';
 
 // Owner id for careers saved in this browser. Accounts (email + password) live on the server; the
 // local site has no sign-in, so everything saved here belongs to this browser only.
@@ -22,7 +24,9 @@ const DEFAULT_SETTINGS = { reducedMotion: 'system', sidebarCollapsed: false, use
 function withRatings(p) { return { ...p, sim: simRatings(p) }; }
 
 export class LocalAdapter {
-  constructor({ fetchImpl, inlineData, inlinePortraits, inlineEras, inlineTournaments, inlineTournamentImages, devFixture, careerRepo } = {}) {
+  constructor({ fetchImpl, inlineData, inlinePortraits, inlineEras, inlineTournaments, inlineTournamentImages, inlinePlayers, inlineMaps, devFixture, careerRepo } = {}) {
+    this.inlineMaps = inlineMaps; // preview build inlines data/maps.json (undefined = fetch)
+    this.inlinePlayers = inlinePlayers; // preview build inlines data/players.json (undefined = fetch)
     this.inlineTournaments = inlineTournaments; // preview build inlines data/tournaments.json (undefined = fetch)
     this.inlineTournamentImages = inlineTournamentImages;
     this._hist = null;
@@ -210,6 +214,63 @@ export class LocalAdapter {
     if (publish) for (const t of p.valid) await this.adminSaveTournament(toRaw(t));
     return { ...p, published: publish ? p.valid.length : 0 };
   }
+  // ---- Pro Player Database (data/players.json + admin corrections overlay; DEV STAND-IN for D1 pro_player tables) ----
+  async getPros(force = false) {
+    if (this._pros && !force) return this._pros;
+    const doc = await this._json(this.inlinePlayers, CONFIG.PLAYERS_URL);
+    const overlay = store.get('proOverlay', { corrections: [] });
+    this._pros = { ...normalizePros(doc, overlay), loaded: doc !== null, source: 'local' };
+    return this._pros;
+  }
+  async getPro(id) { const d = await this.getPros(); return d.players.find((p) => p.id === id) || null; }
+  proAuditLog() { return store.get('proAudit', []); }
+  async adminCorrectPros(text, publish = false) {
+    const d = await this.getPros();
+    const p = previewCorrections(text, d.players);
+    if (publish && p.valid.length) {
+      const at = new Date().toISOString();
+      const ov = store.get('proOverlay', { corrections: [] });
+      const log = store.get('proAudit', []);
+      const entries = [];
+      for (const c of p.valid) {
+        const old = (ov.corrections || []).find((x) => x.id === c.id && x.field === c.field) || null;
+        ov.corrections = [...(ov.corrections || []).filter((x) => !(x.id === c.id && x.field === c.field)), { ...c, at, by: LOCAL_OWNER }];
+        entries.push({ playerId: c.id, field: c.field, action: old ? 'update' : 'create', at, by: LOCAL_OWNER });
+      }
+      store.set('proOverlay', ov);
+      store.set('proAudit', [...entries, { playerId: null, action: 'import', count: p.valid.length, at, by: LOCAL_OWNER }, ...log].slice(0, 300));
+      this._pros = null;
+    }
+    return { ...p, published: publish ? p.valid.length : 0 };
+  }
+  // ---- Build M: real Fortnite maps (stand-in for the server's map corrections + audit) ----
+  async getMaps(force = false) {
+    if (this._maps && !force) return this._maps;
+    const doc = await this._json(this.inlineMaps, CONFIG.MAPS_URL);
+    const overlay = store.get('mapOverlay', { corrections: [] });
+    this._maps = { ...normalizeMaps(doc, overlay), loaded: doc !== null, source: 'local' };
+    return this._maps;
+  }
+  mapAuditLog() { return store.get('mapAudit', []); }
+  async adminCorrectMaps(text, publish = false) {
+    const d = await this.getMaps();
+    const p = previewMapCorrections(text, d.seasons);
+    if (publish && p.valid.length) {
+      const at = new Date().toISOString();
+      const ov = store.get('mapOverlay', { corrections: [] });
+      const log = store.get('mapAudit', []);
+      const entries = [];
+      for (const c of p.valid) {
+        const old = (ov.corrections || []).find((x) => x.id === c.id && x.field === c.field) || null;
+        ov.corrections = [...(ov.corrections || []).filter((x) => !(x.id === c.id && x.field === c.field)), { ...c, at, by: LOCAL_OWNER }];
+        entries.push({ seasonId: c.id, field: c.field, action: old ? 'update' : 'create', at, by: LOCAL_OWNER });
+      }
+      store.set('mapOverlay', ov);
+      store.set('mapAudit', [...entries, { seasonId: null, action: 'import', count: p.valid.length, at, by: LOCAL_OWNER }, ...log].slice(0, 300));
+      this._maps = null;
+    }
+    return { ...p, published: publish ? p.valid.length : 0 };
+  }
   // Saving needs the signed-in admin check on the server, so the local site can only validate.
   async adminUpdatePortrait(playerId, body) {
     const problems = portraitProblems(body);
@@ -284,6 +345,21 @@ export class RemoteAdapter {
   async historyAdminRole() { try { const me = await this.getProfile(); return (me && (me.role || (me.user && me.user.role))) || null; } catch { return null; } }
   async adminSaveTournament(raw, image = null) { return (await this.req('PUT', '/admin/tournaments/' + encodeURIComponent(raw.id), { ...raw, image })).tournament; }
   async adminImportTournaments(text, publish = false) { return this.req('POST', '/admin/tournaments/import', { text, publish }); }
+  async getPros() {
+    // players.json is a static file; the server only keeps admin corrections and their audit log.
+    const [doc, ov] = await Promise.all([fetch(CONFIG.PLAYERS_URL).then((r) => (r.ok ? r.json() : null)).catch(() => null), this.req('GET', '/pros/corrections').catch(() => ({ corrections: [] }))]);
+    return { ...normalizePros(doc, ov), loaded: doc !== null, source: 'remote' };
+  }
+  async getPro(id) { const d = await this.getPros(); return d.players.find((p) => p.id === id) || null; }
+  async proAuditLog() { try { return (await this.req('GET', '/admin/pros/audit')).audit || []; } catch { return []; } }
+  async adminCorrectPros(text, publish = false) { return this.req('POST', '/admin/pros/corrections', { text, publish }); }
+  async getMaps() {
+    // maps.json is a static file; the server only keeps admin corrections and their audit log.
+    const [doc, ov] = await Promise.all([fetch(CONFIG.MAPS_URL).then((r) => (r.ok ? r.json() : null)).catch(() => null), this.req('GET', '/maps/corrections').catch(() => ({ corrections: [] }))]);
+    return { ...normalizeMaps(doc, ov), loaded: doc !== null, source: 'remote' };
+  }
+  async mapAuditLog() { try { return (await this.req('GET', '/admin/maps/audit')).audit || []; } catch { return []; } }
+  async adminCorrectMaps(text, publish = false) { return this.req('POST', '/admin/maps/corrections', { text, publish }); }
   async clearLocalData() { /* server data is deleted via account deletion, not here */ }
 }
 
