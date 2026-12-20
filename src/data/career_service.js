@@ -23,6 +23,7 @@ import { ensureSocial, syncSocial, sendMessage, markRead, markFeedSeen, setBlock
 import { normalizeItemShop, rotationFor, findShopItem } from './item_shop.js';
 import { lobbyOffset } from '../engine/difficulty.js';
 import { validateCareerEdit, applyCareerEdit, validateBackup } from '../engine/admin.js';
+import { repairState } from '../engine/save_guard.js';
 import { ensureClub, offer, release, renew, setAutoRenew, renameClub, markInboxRead, clubTrainingBonus, clubAfterDay } from '../engine/club.js';
 
 export class ServiceError extends Error {
@@ -53,7 +54,11 @@ export function createCareerService({ repo, now = () => new Date().toISOString()
     const rec = await repo.getCareer(ownerId, String(id || ''));
     if (!rec) throw new ServiceError(404, 'NOT_FOUND', 'Career not found');
     // v1 saves are upgraded in memory (idempotent) and written back on the next save; nothing is reset.
-    let st = migrateState(rec.state);
+    // Build F: validate before use. Healthy saves pass through untouched; damaged ones are repaired on a copy and
+    // the fixes are logged in state.saveRepairs. A save with no player cannot be opened (422 CORRUPT).
+    const guard = repairState(rec.state);
+    if (guard.fatal) throw new ServiceError(422, 'CORRUPT', 'This save is damaged (no player data) and can’t be opened. Start a new career or restore a backup from the Owner Control Panel.');
+    let st = migrateState(guard.state);
     // Build D: saves from before the Career Store get an empty store (no money changes).
     if (st && !st.store) st = ensureStore(st === rec.state ? JSON.parse(JSON.stringify(st)) : st);
     // Build E: social state is added and synced with real career events (deterministic, no money changes).
