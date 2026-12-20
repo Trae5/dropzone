@@ -8,10 +8,17 @@
 //  - the draft is deleted exactly once, when its creationId is promoted;
 //  - every state change carries the version the client last saw: a double click or a second tab gets STALE.
 import { RepoError, summaryOf } from './career_repo.js';
-import { validateAll, buildPlayer, normalizeNickname, STEPS } from '../engine/creation.js';
+import { validateAll, buildPlayer, normalizeNickname, STEPS, migrateDraft } from '../engine/creation.js';
+import { GROWTH_DIFFICULTIES, TOURNAMENT_DIFFICULTIES } from '../engine/config.js';
 import { newCareerState, advanceDay, playDecision, register, unregister, refreshStatuses } from '../engine/career.js';
 import { hashSeed } from '../sim/rng.js';
 import { migrateState, setPlan, isLegacyAttrs, migrateAttrs } from '../engine/life.js';
+import { generateInvites, respondInvite, leaveSquad, ensureSquad } from '../engine/squad.js';
+import { contestSpot, releaseSpot, ensureSpots } from '../engine/spots.js';
+import { createMyTournament, cancelMyTournament } from '../engine/tournaments.js';
+import { effectiveOVR } from '../engine/match.js';
+import { DIVISIONS } from '../engine/config.js';
+import { lobbyOffset } from '../engine/difficulty.js';
 
 export class ServiceError extends Error {
   constructor(status, code, message) { super(message || code); this.status = status; this.code = code; }
@@ -60,8 +67,9 @@ export function createCareerService({ repo, now = () => new Date().toISOString()
     // ---- wizard draft (one per owner) ----
     async getDraft(ownerId) {
       const d = ownerId ? await repo.getDraft(ownerId) : null;
-      if (d && d.data && isLegacyAttrs(d.data.attributes)) return { ...d, data: { ...d.data, attributes: migrateAttrs(d.data.attributes) } };
-      return d;
+      if (!d || !d.data) return d;
+      const data = isLegacyAttrs(d.data.attributes) ? { ...d.data, attributes: migrateAttrs(d.data.attributes) } : d.data;
+      return { ...d, data: migrateDraft(data) };
     },
     async saveDraft(ownerId, body) {
       if (!ownerId) throw new ServiceError(401, 'AUTH', 'Sign in first');
@@ -116,6 +124,19 @@ export function createCareerService({ repo, now = () => new Date().toISOString()
         if (p !== null && !(p && typeof p.dataUrl === 'string' && /^data:image\/(png|jpeg|webp);base64,/.test(p.dataUrl) && p.dataUrl.length <= 560 * 1024)) throw bad('Use a PNG, JPEG or WebP image under 400 KB');
         s.player.portrait = p ? { dataUrl: p.dataUrl, source: 'user_upload', license: 'user-provided' } : null;
       }
+      // Build B: difficulty knobs can be changed any time (they never touch stored results).
+      if (body.growthDifficulty !== undefined) {
+        if (!GROWTH_DIFFICULTIES[body.growthDifficulty]) throw bad('Pick a growth difficulty');
+        s.player.growthDifficulty = body.growthDifficulty;
+      }
+      if (body.tournamentDifficulty !== undefined) {
+        if (!TOURNAMENT_DIFFICULTIES[body.tournamentDifficulty]) throw bad('Pick a tournament difficulty');
+        s.player.tournamentDifficulty = body.tournamentDifficulty;
+      }
+      if (body.pingAgeBonus !== undefined) {
+        if (typeof body.pingAgeBonus !== 'boolean') throw bad('Ping and age bonus is on or off');
+        s.player.pingAgeBonus = body.pingAgeBonus;
+      }
       return view(await save(rec, s, body.version));
     },
 
@@ -155,6 +176,36 @@ export function createCareerService({ repo, now = () => new Date().toISOString()
       const r = (body.unregister ? unregister : register)(refreshStatuses(JSON.parse(JSON.stringify(rec.state))), String(body.eventId || ''));
       if (!r.ok) throw new ServiceError(409, 'BLOCKED', r.reason || 'You can no longer change this registration');
       return view(await save(rec, r.state, body.version));
+    },
+    // Squad requests from real pros. The client sends the pros it has from the researched dataset
+    // (sanitized here); with no dataset there are no requests.
+    async squad(ownerId, id, body = {}) {
+      const rec = await load(ownerId, id); const a = String(body.action || '');
+      let r;
+      if (a === 'invites') r = generateInvites(rec.state, body.pros, effectiveOVR(rec.state.player));
+      else if (a === 'accept' || a === 'decline') r = respondInvite(rec.state, String(body.inviteId || ''), a === 'accept');
+      else if (a === 'leave') r = leaveSquad(rec.state, String(body.proId || ''));
+      else throw bad('Unknown squad action');
+      if (r.error) throw new ServiceError(409, 'BLOCKED', r.error);
+      return view(await save(rec, ensureSquad(r.state), body.version), { added: r.added || 0, empty: !!r.empty, partnerSet: !!r.partnerSet });
+    },
+    async spots(ownerId, id, body = {}) {
+      const rec = await load(ownerId, id); const a = String(body.action || ''); const p = rec.state.player;
+      let r;
+      if (a === 'contest') r = contestSpot(rec.state, String(body.spotId || ''), effectiveOVR(p), DIVISIONS[p.division].lobbyOVR + lobbyOffset(p));
+      else if (a === 'release') r = releaseSpot(rec.state);
+      else throw bad('Unknown spot action');
+      if (r.error) throw new ServiceError(409, 'BLOCKED', r.error);
+      return view(await save(rec, ensureSpots(r.state), body.version), { won: r.won ?? null, chance: r.chance ?? null });
+    },
+    async myTournament(ownerId, id, body = {}) {
+      const rec = await load(ownerId, id); const a = String(body.action || '');
+      let r;
+      if (a === 'create') r = createMyTournament(rec.state, body);
+      else if (a === 'cancel') r = cancelMyTournament(rec.state, String(body.eventId || ''));
+      else throw bad('Unknown tournament action');
+      if (r.error) throw new ServiceError(409, 'BLOCKED', r.error);
+      return view(await save(rec, r.state, body.version), { event: r.event || null });
     },
     async deleteCareer(ownerId, id) {
       if (!ownerId) throw new ServiceError(401, 'AUTH', 'Sign in first');

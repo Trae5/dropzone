@@ -10,6 +10,7 @@ import { SIM_FORMATS } from './formats.js';
 import { simRatings } from '../sim/ratings.js';
 import { createCareerService } from './career_service.js';
 import { localCareerRepo } from './career_repo.js';
+import { HISTORY_ERAS, applyOverlay, normalizeHistory, normalizeTournament, normalizeTournamentImages, previewImport, toRaw } from './history.js';
 
 // Owner id for careers saved in this browser. Accounts (email + password) live on the server; the
 // local site has no sign-in, so everything saved here belongs to this browser only.
@@ -21,7 +22,10 @@ const DEFAULT_SETTINGS = { reducedMotion: 'system', sidebarCollapsed: false, use
 function withRatings(p) { return { ...p, sim: simRatings(p) }; }
 
 export class LocalAdapter {
-  constructor({ fetchImpl, inlineData, inlinePortraits, inlineEras, devFixture, careerRepo } = {}) {
+  constructor({ fetchImpl, inlineData, inlinePortraits, inlineEras, inlineTournaments, inlineTournamentImages, devFixture, careerRepo } = {}) {
+    this.inlineTournaments = inlineTournaments; // preview build inlines data/tournaments.json (undefined = fetch)
+    this.inlineTournamentImages = inlineTournamentImages;
+    this._hist = null;
     this.inlineEras = inlineEras; // preview build inlines data/eras.json here (or null when missing)
     this._eras = undefined;
     this._careerRepo = careerRepo || null; // tests inject one; otherwise IndexedDB -> localStorage -> memory
@@ -125,6 +129,9 @@ export class LocalAdapter {
   async advanceCareer(id, body) { return (await this.careerService()).advance(LOCAL_OWNER, id, body); }
   async careerDecision(id, body) { return (await this.careerService()).decide(LOCAL_OWNER, id, body); }
   async careerRegister(id, body) { return (await this.careerService()).register(LOCAL_OWNER, id, body); }
+  async careerSquad(id, body) { return (await this.careerService()).squad(LOCAL_OWNER, id, body); }
+  async careerSpots(id, body) { return (await this.careerService()).spots(LOCAL_OWNER, id, body); }
+  async careerTournament(id, body) { return (await this.careerService()).myTournament(LOCAL_OWNER, id, body); }
   async deleteCareer(id) { return (await this.careerService()).deleteCareer(LOCAL_OWNER, id); }
   // ---- user data (dev stand-in) ----
   async getRosters() { return store.get('rosters', []); }
@@ -157,6 +164,51 @@ export class LocalAdapter {
     } catch { doc = null; } // no portraits file = everyone gets the initials avatar
     this._pt = normalizePortraits(doc);
     return this._pt;
+  }
+  // ---- Tournament History (seed file + local admin edits as a DEV STAND-IN for the D1 history tables) ----
+  async _json(inline, url) {
+    if (inline !== undefined) return inline;
+    try { if (this.fetchImpl) { const r = await this.fetchImpl(url, { cache: 'no-store' }); if (r.ok) return await r.json(); } } catch { /* missing file */ }
+    return null;
+  }
+  async getHistory(force = false) {
+    if (this._hist && !force) return this._hist;
+    const doc = await this._json(this.inlineTournaments, CONFIG.TOURNAMENTS_URL);
+    const imgDoc = await this._json(this.inlineTournamentImages, CONFIG.TOURNAMENT_IMAGES_URL);
+    const overlay = store.get('historyOverlay', { tournaments: [], images: [] });
+    const h = applyOverlay(doc, overlay);
+    const im = normalizeTournamentImages({ images: [...((imgDoc && imgDoc.images) || []), ...(overlay.images || [])] });
+    this._hist = { ...h, eras: HISTORY_ERAS, images: im.images, imageErrors: im.errors, loaded: doc !== null, source: 'local' };
+    return this._hist;
+  }
+  async getHistoryTournament(id) { const h = await this.getHistory(); return h.tournaments.find((t) => t.id === id) || null; }
+  historyAuditLog() { return store.get('historyAudit', []); }
+  // The local site has no sign-in: this browser is the owner of its own copy.
+  async historyAdminRole() { return 'owner'; }
+  // The local site has no accounts, so this browser acts as the owner. On the server the same call is gated to admins.
+  async adminSaveTournament(raw, image = null) {
+    const { t, problems } = normalizeTournament(raw);
+    if (problems.length) { const e = new Error(problems.join('; ')); e.errors = problems; throw e; }
+    const ov = store.get('historyOverlay', { tournaments: [], images: [] });
+    const old = (await this.getHistory()).tournaments.find((x) => x.id === t.id) || null;
+    ov.tournaments = [...(ov.tournaments || []).filter((x) => x.id !== t.id), toRaw(t)];
+    if (image) {
+      const chk = normalizeTournamentImages({ images: [{ ...image, tournament_id: t.id }] });
+      if (chk.errors.length) throw new Error('Logo: ' + chk.errors[0].problems.join('; '));
+      ov.images = [...(ov.images || []).filter((x) => !(x.tournament_id === t.id && x.kind === image.kind)), { ...image, tournament_id: t.id }];
+    }
+    store.set('historyOverlay', ov);
+    const log = store.get('historyAudit', []);
+    store.set('historyAudit', [{ tournamentId: t.id, action: old ? 'update' : 'create', image: !!image, at: new Date().toISOString(), by: LOCAL_OWNER }, ...log].slice(0, 200));
+    this._hist = null;
+    return t;
+  }
+  async adminImportTournaments(text, publish = false) {
+    const h = await this.getHistory();
+    const p = previewImport(text, h.tournaments);
+    if (p.error) throw new Error(p.error);
+    if (publish) for (const t of p.valid) await this.adminSaveTournament(toRaw(t));
+    return { ...p, published: publish ? p.valid.length : 0 };
   }
   // Saving needs the signed-in admin check on the server, so the local site can only validate.
   async adminUpdatePortrait(playerId, body) {
@@ -204,6 +256,9 @@ export class RemoteAdapter {
   async advanceCareer(id, body) { return this.req('POST', '/career/' + encodeURIComponent(id) + '/advance', body); }
   async careerDecision(id, body) { return this.req('POST', '/career/' + encodeURIComponent(id) + '/decision', body); }
   async careerRegister(id, body) { return this.req('POST', '/career/' + encodeURIComponent(id) + '/register', body); }
+  async careerSquad(id, body) { return this.req('POST', '/career/' + encodeURIComponent(id) + '/squad', body); }
+  async careerSpots(id, body) { return this.req('POST', '/career/' + encodeURIComponent(id) + '/spots', body); }
+  async careerTournament(id, body) { return this.req('POST', '/career/' + encodeURIComponent(id) + '/tournament', body); }
   async deleteCareer(id) { return this.req('DELETE', '/career/' + encodeURIComponent(id)); }
   async deleteAccount() { return this.req('DELETE', '/me'); }
   async getRosters() { return this.req('GET', '/rosters'); }
@@ -219,6 +274,16 @@ export class RemoteAdapter {
   async saveSettings(s) { return this.req('PUT', '/me/settings', s); }
   async getPortraits() { return this.req('GET', '/portraits'); }
   async adminUpdatePortrait(playerId, body) { return this.req('PUT', '/admin/portraits/' + encodeURIComponent(playerId), body); }
+  async getHistory() {
+    const [doc, img] = await Promise.all([this.req('GET', '/history/tournaments'), this.req('GET', '/tournament-images')]);
+    const h = normalizeHistory(doc); const im = normalizeTournamentImages(img);
+    return { ...h, eras: HISTORY_ERAS, images: im.images, imageErrors: im.errors, loaded: true, source: 'remote' };
+  }
+  async getHistoryTournament(id) { try { return normalizeTournament(await this.req('GET', '/history/tournaments/' + encodeURIComponent(id))).t; } catch (e) { if (e.status === 404) return null; throw e; } }
+  historyAuditLog() { return []; }
+  async historyAdminRole() { try { const me = await this.getProfile(); return (me && (me.role || (me.user && me.user.role))) || null; } catch { return null; } }
+  async adminSaveTournament(raw, image = null) { return (await this.req('PUT', '/admin/tournaments/' + encodeURIComponent(raw.id), { ...raw, image })).tournament; }
+  async adminImportTournaments(text, publish = false) { return this.req('POST', '/admin/tournaments/import', { text, publish }); }
   async clearLocalData() { /* server data is deleted via account deletion, not here */ }
 }
 

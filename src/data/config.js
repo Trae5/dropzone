@@ -5,6 +5,8 @@ export const CONFIG = {
   REAL_DATA_URL: '../data/players_real.json',
   ERAS_URL: '../data/eras.json', // sourced era rules (regions, scoring); missing -> built-in rules
   PORTRAITS_URL: '../data/portraits.json', // licensed portraits only, separate from player records
+  TOURNAMENTS_URL: '../data/tournaments.json', // Tournament History archive (real, sourced events only)
+  TOURNAMENT_IMAGES_URL: '../data/tournament_images.json', // id -> locally stored official logo/poster
   // Which adapter the app uses: 'local' (works now) or 'remote' (phase 3, needs the Worker in /server deployed).
   ADAPTER: 'local',
   // RemoteAdapter base URL. Unused until the backend is deployed. Nothing is deployed in phase 1.
