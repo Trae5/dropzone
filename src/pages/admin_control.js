@@ -10,6 +10,7 @@ import { TextBox } from './admin_tournaments.js';
 import { Page } from '../components/layout.js';
 import { MODES, POWER_TOGGLES, ROLES, EDIT_LIMITS, validateCareerEdit } from '../engine/admin.js';
 import { ATTR_KEYS } from '../engine/config.js';
+import { DEPARTMENTS, ROLES as CLUB_ROLES, ROLE_IDS as CLUB_ROLE_IDS, FICTIONAL_LABEL } from '../engine/club.js';
 
 // Regions start empty: draw once straight away.
 const region = (fn) => { const r = rawRegion(fn); r.update(); return r; };
@@ -47,7 +48,7 @@ export async function AdminControlPage({ api }) {
     { id: 'power', label: 'Power mode', render: () => powerMode(api, () => st, refresh) },
     { id: 'modes', label: 'Game modes', render: () => gameModes(api, () => st, refresh) },
     { id: 'players', label: 'Players', render: () => players(api) },
-    { id: 'staff', label: 'Staff roles', render: () => staff(api, () => st, refresh) },
+    { id: 'staff', label: 'Staff roles', render: () => h('div.stack', staff(api, () => st, refresh), clubStaffCatalog()) },
     { id: 'audit', label: 'Audit log', render: () => auditLog(api) },
     { id: 'backup', label: 'Backup', render: () => backup(api) },
   ];
@@ -157,6 +158,17 @@ function staff(api, get, refresh) {
     h('div.row-actions', Button('Set role', async () => {
       try { await api.adminSetRole(d.user, d.role); await refresh(); m.set(`${d.user.trim()} is now ${d.role}.`); list.update(); } catch (e) { m.set(e.message, true); }
     })), m.el);
+}
+
+// Build C: the in-game career club roles (fictional staff the player hires). Read-only reference, separate from
+// the site staff roles above. A player's own hired staff show in the Career editor's save JSON under "club".
+export function clubStaffCatalog() {
+  return Card({ title: 'Career club staff (in-game)' },
+    h('p', h('span.club-fict', FICTIONAL_LABEL)),
+    h('p.muted.small', `${CLUB_ROLE_IDS.length} roles in ${Object.keys(DEPARTMENTS).length} departments. Players hire these inside Career mode. Every hire is ${FICTIONAL_LABEL.toLowerCase()}: generated per save, never a real person. This is not the site staff list above.`),
+    h('div.staff-catalog', Object.entries(DEPARTMENTS).map(([k, d]) => h('section.staff-dept',
+      h('h3', d.label),
+      h('ul.ctl-list', CLUB_ROLE_IDS.filter((r) => CLUB_ROLES[r].dept === k).map((r) => h('li', h('b', CLUB_ROLES[r].label), h('span.muted.small', ` · ${CLUB_ROLES[r].does}`))))))));
 }
 
 function auditLog(api) {

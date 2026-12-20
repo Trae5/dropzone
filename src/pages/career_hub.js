@@ -5,6 +5,8 @@ import { h, clear } from '../components/dom.js';
 import { Card, Badge, Button, LinkButton, ConfirmButton, EmptyState, TextField, ErrorState, Skeleton, Table, toast, fmtMoney, fmtNum } from '../components/ui.js';
 import { StorePanel, newStoreUi } from './career_store.js';
 import { SocialPanel, newSocialUi, socialSummary } from './career_social.js';
+import { ClubPanel, newClubUi } from './career_club.js';
+import { clubOf } from '../engine/club.js';
 import { Meter, Stepper } from '../components/controls.js';
 import { TournamentLogo, tournamentImageFor } from '../components/tournament_logo.js';
 import { Portrait } from '../components/portrait.js';
@@ -108,6 +110,7 @@ export async function CareerHubPage({ api, params = [] }) {
   const extras = { pros: null, prosStatus: 'loading', history: null, shop: null, shopStatus: 'loading' };
   const storeUi = newStoreUi();
   const socialUi = newSocialUi();
+  const clubUi = newClubUi();
   let spotSel = null, tdraft = null, navOpen = false;
 
   const fail = (e) => {
@@ -227,7 +230,8 @@ export async function CareerHubPage({ api, params = [] }) {
       sec('Roster', LinkButton('Club', `#/career/${id}/club`, 'ghost'),
         h('ul.plain.notes', h('li', h('b', p.nickname), h('span.how', ' · you')),
           mates.map((m) => h('li', h('b', m.handle), h('span.how', [m.region, m.ovr != null ? ` · OVR ${m.ovr}` : null].filter(Boolean).join(''))))),
-        mates.length ? null : h('p.how', 'No teammates yet.')),
+        mates.length ? null : h('p.how', 'No teammates yet.'),
+        clubOf(s) ? h('p.how', `Club staff: ${clubOf(s).staff.length} of 15 roles (fictional)`) : null),
       sec('Season results', LinkButton('History', `#/career/${id}/career`, 'ghost'),
         rs.length ? h('ul.plain.notes', rs.map((r) => h('li', h('b', `${ordinal(r.rank)} of ${r.teams}`), ' ', r.name, h('span.how', ` · ${r.points} pts`)))) : h('p.nodata', 'No results yet this season.')),
       sec('Events', LinkButton('Calendar', `#/career/${id}/calendar`, 'ghost'),
@@ -508,7 +512,9 @@ export async function CareerHubPage({ api, params = [] }) {
   }
 
   // ---------- Club / Store (next build) ----------
-  function club(s, p) { return h('div.hub-grid', squadCard(s, p), spotCard(s, p)); }
+  function club(s, p) {
+    return h('div.stack', ClubPanel({ s, p, view, api, id, busy, act, extras, ui: clubUi, redraw: draw }), h('div.hub-grid', squadCard(s, p), spotCard(s, p)));
+  }
   function squadCard(s) {
     const q = s.squad || { members: [], invites: [] }; const members = q.members || []; const invites = (q.invites || []).filter((i) => i.expires >= s.day);
     const sq = (body) => act(() => api.careerSquad(id, { ...body, version: view.version }));
