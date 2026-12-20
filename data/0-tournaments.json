@@ -1,0 +1,30 @@
+{
+  "as_of": null,
+  "note": "Tournament History seed. Empty on purpose: Ricky fills this with researched, sourced records. Each record needs name, start_date (event, not announcement), mode, regions that took part, category, era (ch1, ch2, ch3, fncs-2023 ... fncs-2026; 2018 events go in ch1) and at least one https source with its kind (epic, rules, official, broadcast, tracker, archive). Stages keep their own dates. Unknown values stay null and show as Not verified. Schema: see site/src/data/history.js normalizeTournament.",
+  "eras": ["ch1", "ch2", "ch3", "fncs-2023", "fncs-2024", "fncs-2025", "fncs-2026"],
+  "example_record_shape": {
+    "id": "lowercase-dashes-unique",
+    "name": "Official event name",
+    "series": "Parent series or null",
+    "era": "ch1",
+    "year": 2019,
+    "chapter": 1,
+    "season": "9",
+    "category": "fncs | cash_cup | cosmetic | platform | special | third_party",
+    "mode": "solo | duo | trio | squad",
+    "regions": ["EU", "NAE"],
+    "platform": null,
+    "start_date": "YYYY-MM-DD",
+    "end_date": "YYYY-MM-DD",
+    "time_zone": null,
+    "stages": [{ "id": "finals", "name": "Grand Finals", "kind": "qualifier | semifinal | final | session | other", "start_date": null, "end_date": null, "regions": [] }],
+    "results": [{ "stage": "finals", "region": "EU", "placement": 1, "players": ["Real player handle"], "points": null, "earnings": null }],
+    "prize_pool": { "amount": null, "currency": "USD" },
+    "cosmetic_rewards": [],
+    "qualification": null,
+    "notes": null,
+    "sources": [{ "url": "https://...", "label": "Where it was checked", "kind": "epic", "checked": "YYYY-MM-DD" }],
+    "verified": "verified | partial | unverified"
+  },
+  "tournaments": []
+}

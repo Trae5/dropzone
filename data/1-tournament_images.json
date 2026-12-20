@@ -1,0 +1,6 @@
+{
+  "as_of": null,
+  "note": "Maps a tournament id to a locally stored official image. Files live in site/assets/tournaments/<tournament id>/ (downloaded and stored, never hotlinked). Priority: official logo > official poster > promo art > archived art. source_url records where the file was archived from. Logos are property of Epic Games: set usable to true only once Ricky has decided to show it. Tournaments without a row show a neutral 'Logo coming' placeholder.",
+  "example_image_shape": { "tournament_id": "lowercase-dashes-unique", "kind": "logo | poster | promo | archive", "file": "assets/tournaments/<id>/logo.png", "source_url": "https://...", "license": "Property of Epic Games", "attribution": "Logo © Epic Games", "usable": false },
+  "images": []
+}
