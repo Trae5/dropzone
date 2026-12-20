@@ -154,10 +154,18 @@ export async function CareerHubPage({ api, params = [] }) {
     }
     const s = view.state, p = s.player;
     root.appendChild(header(s, p));
+    const fixNote = repairNotice(s); if (fixNote) root.appendChild(fixNote);
     root.appendChild(hubNav());
     const body = tab === '' && socialUi.open ? social(s, p) : { '': centre, training, calendar, club, store, career }[tab](s, p);
     if (tab === '') root.appendChild(overview(s, p, body));
     else root.appendChild(h('div.hub-body', { 'aria-busy': busy ? 'true' : 'false' }, body));
+  }
+
+  // Build F: a save that was repaired on load says so (for 7 in-game days), listing what was fixed.
+  function repairNotice(s) {
+    const last = Array.isArray(s.saveRepairs) ? s.saveRepairs[s.saveRepairs.length - 1] : null;
+    if (!last || !Array.isArray(last.fixes) || !last.fixes.length || (Number(s.day) || 0) - (Number(last.day) || 0) > 7) return null;
+    return h('p.save-fix', { role: 'status' }, h('strong', `This save was repaired when it loaded (${last.fixes.length} fix${last.fixes.length === 1 ? '' : 'es'}): `), last.fixes.slice(0, 3).join('; ') + (last.fixes.length > 3 ? '; …' : '.'));
   }
 
   // Career nav: a plain link row from tablet up; on phones it collapses behind one toggle.
