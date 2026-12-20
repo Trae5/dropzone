@@ -11,6 +11,7 @@ import { genericField } from '../sim/engine.js';
 import { SIM_CONFIG } from '../sim/config.js';
 import { makeRng, hashSeed } from '../sim/rng.js';
 import { ovrOf } from './creation.js';
+import { ensureStore } from './store.js';
 import { STATE_VERSION as LIFE_STATE_VERSION, migrateState, ensureLife, focusMultipliers, partnerBonus, PARTNERS, applyLifeActivity, dailyMorale, recordAttrHistory, pushNotification, checkFirstSteps } from './life.js';
 
 export const STATE_VERSION = LIFE_STATE_VERSION;
@@ -136,6 +137,7 @@ export function newCareerState(player, { erasData = null } = {}) {
     news: [], log: [], pending: null, stats: null, objectives: null,
   };
   ensureLife(state);
+  ensureStore(state);
   refreshStatuses(state);
   state.objectives = objectivesFor(state);
   state.stats = rebuildStats(state.results);

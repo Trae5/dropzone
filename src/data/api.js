@@ -13,6 +13,7 @@ import { localCareerRepo } from './career_repo.js';
 import { HISTORY_ERAS, applyOverlay, normalizeHistory, normalizeTournament, normalizeTournamentImages, previewImport, toRaw } from './history.js';
 import { normalizePros, previewCorrections } from './pros.js';
 import { normalizeMaps, previewMapCorrections } from './maps.js';
+import { normalizeItemShop } from './item_shop.js';
 
 // Owner id for careers saved in this browser. Accounts (email + password) live on the server; the
 // local site has no sign-in, so everything saved here belongs to this browser only.
@@ -24,7 +25,8 @@ const DEFAULT_SETTINGS = { reducedMotion: 'system', sidebarCollapsed: false, use
 function withRatings(p) { return { ...p, sim: simRatings(p) }; }
 
 export class LocalAdapter {
-  constructor({ fetchImpl, inlineData, inlinePortraits, inlineEras, inlineTournaments, inlineTournamentImages, inlinePlayers, inlineMaps, devFixture, careerRepo } = {}) {
+  constructor({ fetchImpl, inlineData, inlinePortraits, inlineEras, inlineTournaments, inlineTournamentImages, inlinePlayers, inlineMaps, inlineItemShop, devFixture, careerRepo } = {}) {
+    this.inlineItemShop = inlineItemShop; // preview build inlines data/item_shop.json (undefined = fetch)
     this.inlineMaps = inlineMaps; // preview build inlines data/maps.json (undefined = fetch)
     this.inlinePlayers = inlinePlayers; // preview build inlines data/players.json (undefined = fetch)
     this.inlineTournaments = inlineTournaments; // preview build inlines data/tournaments.json (undefined = fetch)
@@ -119,7 +121,8 @@ export class LocalAdapter {
     if (this._svc) return this._svc;
     const repo = this._careerRepo || await localCareerRepo({ store });
     await this.getEras();
-    this._svc = createCareerService({ repo, erasData: () => this._eras });
+    await this.getItemShop();
+    this._svc = createCareerService({ repo, erasData: () => this._eras, shopData: () => this._shopDoc });
     return this._svc;
   }
   async careerStorageKind() { return (await this.careerService()).repo.kind || 'memory'; }
@@ -136,6 +139,7 @@ export class LocalAdapter {
   async careerSquad(id, body) { return (await this.careerService()).squad(LOCAL_OWNER, id, body); }
   async careerSpots(id, body) { return (await this.careerService()).spots(LOCAL_OWNER, id, body); }
   async careerTournament(id, body) { return (await this.careerService()).myTournament(LOCAL_OWNER, id, body); }
+  async careerStore(id, body) { return (await this.careerService()).store(LOCAL_OWNER, id, body); }
   async deleteCareer(id) { return (await this.careerService()).deleteCareer(LOCAL_OWNER, id); }
   // ---- user data (dev stand-in) ----
   async getRosters() { return store.get('rosters', []); }
@@ -243,6 +247,14 @@ export class LocalAdapter {
     }
     return { ...p, published: publish ? p.valid.length : 0 };
   }
+  // ---- Build D: Item Shop (verified rotations only; an empty or missing file shows "Not verified yet") ----
+  async getItemShop(force = false) {
+    if (this._shop && !force) return this._shop;
+    const doc = await this._json(this.inlineItemShop, CONFIG.ITEM_SHOP_URL);
+    this._shopDoc = doc;
+    this._shop = { ...normalizeItemShop(doc), loaded: doc !== null, source: 'local' };
+    return this._shop;
+  }
   // ---- Build M: real Fortnite maps (stand-in for the server's map corrections + audit) ----
   async getMaps(force = false) {
     if (this._maps && !force) return this._maps;
@@ -320,6 +332,12 @@ export class RemoteAdapter {
   async careerSquad(id, body) { return this.req('POST', '/career/' + encodeURIComponent(id) + '/squad', body); }
   async careerSpots(id, body) { return this.req('POST', '/career/' + encodeURIComponent(id) + '/spots', body); }
   async careerTournament(id, body) { return this.req('POST', '/career/' + encodeURIComponent(id) + '/tournament', body); }
+  async careerStore(id, body) { return this.req('POST', '/career/' + encodeURIComponent(id) + '/store', body); }
+  async getItemShop() {
+    // item_shop.json is a static file. The server does not sell Item Shop cosmetics yet (it has no copy of the file).
+    const doc = await fetch(CONFIG.ITEM_SHOP_URL).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    return { ...normalizeItemShop(doc), loaded: doc !== null, source: 'remote' };
+  }
   async deleteCareer(id) { return this.req('DELETE', '/career/' + encodeURIComponent(id)); }
   async deleteAccount() { return this.req('DELETE', '/me'); }
   async getRosters() { return this.req('GET', '/rosters'); }

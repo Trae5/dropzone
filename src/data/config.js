@@ -8,6 +8,7 @@ export const CONFIG = {
   TOURNAMENTS_URL: '../data/tournaments.json',
   // ^ Tournament History archive (real, sourced events only)
   PLAYERS_URL: '../data/players.json', // Pro Player Database, built by tools/import_players.py
+  ITEM_SHOP_URL: '../data/item_shop.json', // Build D: verified Item Shop rotations, built by tools/import_item_shop.py
   MAPS_URL: '../data/maps.json', // Real Fortnite map database, built by tools/import_maps.py
   TOURNAMENT_IMAGES_URL: '../data/tournament_images.json', // id -> locally stored official logo/poster
   // Which adapter the app uses: 'local' (works now) or 'remote' (phase 3, needs the Worker in /server deployed).

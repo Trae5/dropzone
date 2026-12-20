@@ -18,6 +18,8 @@ import { contestSpot, releaseSpot, ensureSpots } from '../engine/spots.js';
 import { createMyTournament, cancelMyTournament } from '../engine/tournaments.js';
 import { effectiveOVR } from '../engine/match.js';
 import { DIVISIONS } from '../engine/config.js';
+import { ensureStore, buyItem, refund, equip, toggleFavorite, setPrimary, moveRegion, builtinItem } from '../engine/store.js';
+import { normalizeItemShop, rotationFor, findShopItem } from './item_shop.js';
 import { lobbyOffset } from '../engine/difficulty.js';
 
 export class ServiceError extends Error {
@@ -37,16 +39,20 @@ export function careerIdFor(ownerId, creationId) {
   return `car_${(hashSeed(`${ownerId}|${creationId}`) >>> 0).toString(36)}${(hashSeed(`${creationId}|${ownerId}|2`) >>> 0).toString(36)}`;
 }
 
-export function createCareerService({ repo, now = () => new Date().toISOString(), erasData = () => null } = {}) {
+export function createCareerService({ repo, now = () => new Date().toISOString(), erasData = () => null, shopData = () => null } = {}) {
   if (!repo) throw new Error('createCareerService needs a repo');
   const eras = () => (typeof erasData === 'function' ? erasData() : erasData);
+  let shopCache = null; let shopSrc;
+  const shop = () => { const d = typeof shopData === 'function' ? shopData() : shopData; if (d !== shopSrc) { shopSrc = d; shopCache = normalizeItemShop(d); } return shopCache; };
 
   async function load(ownerId, id) {
     if (!ownerId) throw new ServiceError(401, 'AUTH', 'Sign in first');
     const rec = await repo.getCareer(ownerId, String(id || ''));
     if (!rec) throw new ServiceError(404, 'NOT_FOUND', 'Career not found');
     // v1 saves are upgraded in memory (idempotent) and written back on the next save; nothing is reset.
-    const st = migrateState(rec.state);
+    let st = migrateState(rec.state);
+    // Build D: saves from before the Career Store get an empty store (no money changes).
+    if (st && !st.store) st = ensureStore(st === rec.state ? JSON.parse(JSON.stringify(st)) : st);
     return st === rec.state ? rec : { ...rec, state: st };
   }
   async function save(rec, state, expectVersion) {
@@ -206,6 +212,30 @@ export function createCareerService({ repo, now = () => new Date().toISOString()
       else throw bad('Unknown tournament action');
       if (r.error) throw new ServiceError(409, 'BLOCKED', r.error);
       return view(await save(rec, r.state, body.version), { event: r.event || null });
+    },
+    // Build D: Career Store. Every money move goes through engine/store.js ledgerAdd (one tx list per career);
+    // body.key makes a buy/refund/move safe to resend (a repeat returns the save unchanged, no second charge).
+    async store(ownerId, id, body = {}) {
+      const rec = await load(ownerId, id); const a = String(body.action || '');
+      const key = String(body.key || ''); const itemId = String(body.itemId || '');
+      let r;
+      if (a === 'buy') {
+        let item = builtinItem(itemId);
+        if (!item && itemId.startsWith('shop:')) {
+          const today = rotationFor(shop(), { year: rec.state.year, day: rec.state.day });
+          item = today.items.find((i) => i.id === itemId) || null;
+          if (!item) throw new ServiceError(409, 'BLOCKED', findShopItem(shop(), itemId) ? 'That item is not in today\'s shop' : 'That item is not in the store');
+        }
+        r = buyItem(rec.state, { key, item });
+      } else if (a === 'refund') r = refund(rec.state, { key, txId: String(body.txId || '') });
+      else if (a === 'equip' || a === 'unequip') r = equip(rec.state, { itemId, unequip: a === 'unequip' });
+      else if (a === 'favorite') r = toggleFavorite(rec.state, { itemId });
+      else if (a === 'primary') r = setPrimary(rec.state, { device: String(body.device || '') });
+      else if (a === 'move') r = moveRegion(rec.state, { key, regionId: String(body.regionId || '') });
+      else throw bad('Unknown store action');
+      if (r.error) throw new ServiceError(409, 'BLOCKED', r.error);
+      if (r.repeat) return view(rec, { tx: r.tx || null, repeat: true });
+      return view(await save(rec, r.state, body.version), { tx: r.tx || null });
     },
     async deleteCareer(ownerId, id) {
       if (!ownerId) throw new ServiceError(401, 'AUTH', 'Sign in first');

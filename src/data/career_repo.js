@@ -161,7 +161,7 @@ export class D1CareerRepo {
   }
   async deleteCareer(ownerId, id) {
     const cur = await this.getCareer(ownerId, id); if (!cur) return false;
-    for (const t of ['career_players', 'career_days', 'career_seasons', 'career_events', 'career_matches', 'career_match_events', 'career_rewards', 'career_division_history']) {
+    for (const t of ['career_players', 'career_days', 'career_seasons', 'career_events', 'career_matches', 'career_match_events', 'career_rewards', 'career_division_history', 'career_store_tx', 'career_inventory', 'career_wallet']) {
       await this.q(`DELETE FROM ${t} WHERE career_id = ?`, id).run();
     }
     await this.q('DELETE FROM career_saves WHERE id = ? AND owner_user_id = ?', id, ownerId).run();
@@ -200,7 +200,7 @@ export class D1CareerRepo {
       }
     }
     for (const [key, v] of Object.entries(s.ledger || {})) {
-      if (haveRew.has(key)) continue;
+      if (key.startsWith('store:') || haveRew.has(key)) continue; // store keys are mirrored to career_store_tx below
       const i = key.lastIndexOf(':'); if (i < 0) continue;
       const tid = key.slice(0, i); const kind = key.slice(i + 1);
       const res = (s.results || []).find((x) => x.eventId === tid);
@@ -215,9 +215,34 @@ export class D1CareerRepo {
       if (haveSea.has(sn.season)) continue;
       st.push(this.q('INSERT OR IGNORE INTO career_seasons (career_id, season_id, year, final_division, snapshot_json) VALUES (?,?,?,?,?)', id, sn.season, sn.year, sn.division, JSON.stringify(sn)));
     }
+    if (s.store) await this._mirrorStore(rec, st, rows);
     if (typeof this.db.batch === 'function') { for (let i = 0; i < st.length; i += 100) await this.db.batch(st.slice(i, i + 100)); }
     else for (const x of st) await x.run();
     return st.length;
+  }
+  // Build D: store ledger, inventory and wallet. Append-only tx (INSERT OR IGNORE on the idempotency key); the
+  // inventory is diffed so a save only touches rows that changed.
+  async _mirrorStore(rec, st, rows) {
+    const s = rec.state; const id = rec.id; const store = s.store;
+    const haveTx = new Set((await rows('SELECT purchase_key AS k FROM career_store_tx WHERE career_id = ?')).map((r) => r.k));
+    for (const t of store.tx || []) {
+      if (!t || !t.key || haveTx.has(t.key)) continue;
+      st.push(this.q('INSERT OR IGNORE INTO career_store_tx (id, career_id, season_id, day, kind, currency, amount, item_id, note, purchase_key) VALUES (?,?,?,?,?,?,?,?,?,?)',
+        t.id, id, t.season || s.season, t.day || 0, t.kind, t.currency, Math.round(t.amount || 0), t.itemId || null, String(t.note || '').slice(0, 200), t.key));
+    }
+    const eq = new Set(Object.values(store.equipped || {}).flatMap((g) => Object.values(g || {})));
+    const have = new Map((await rows('SELECT item_id AS k, equipped FROM career_inventory WHERE career_id = ?')).map((r) => [r.k, r.equipped]));
+    const owned = store.owned || {};
+    for (const [itemId, o] of Object.entries(owned)) {
+      const e = eq.has(itemId) ? 1 : 0;
+      if (have.get(itemId) === e) continue;
+      st.push(this.q(`INSERT INTO career_inventory (career_id, item_id, kind, slot, season_id, day, price, currency, equipped) VALUES (?,?,?,?,?,?,?,?,?)
+        ON CONFLICT(career_id, item_id) DO UPDATE SET equipped = excluded.equipped`, id, itemId, o.kind || 'cosmetic', o.slot || null, o.season || s.season, o.day || 0, Math.round(o.price || 0), o.currency || 'money', e));
+    }
+    for (const k of have.keys()) if (!owned[k]) st.push(this.q('DELETE FROM career_inventory WHERE career_id = ? AND item_id = ?', id, k));
+    st.push(this.q(`INSERT INTO career_wallet (career_id, vbucks, region, primary_device, updated_at) VALUES (?,?,?,?,?)
+      ON CONFLICT(career_id) DO UPDATE SET vbucks = excluded.vbucks, region = excluded.region, primary_device = excluded.primary_device, updated_at = excluded.updated_at`,
+    id, Math.max(0, Math.round((store.wallet && store.wallet.vbucks) || 0)), (store.region && store.region.current) || s.player.region || 'NAC', store.primary || 'pc', rec.updatedAt));
   }
   async logDay(careerId, season, day, activity, report) {
     await this.q('INSERT OR IGNORE INTO career_days (career_id, season_id, day, activity, report_json) VALUES (?,?,?,?,?)', careerId, season, day, activity, JSON.stringify(report || {})).run();
