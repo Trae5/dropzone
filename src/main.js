@@ -5,17 +5,19 @@ import { LocalAdapter, createApi } from './data/api.js';
 import { CONFIG } from './data/config.js';
 import { resolve } from './router.js';
 import { setPortraitIndex } from './components/portrait.js';
+import { setTournamentImageIndex } from './components/tournament_logo.js';
 import { normalizePortraits } from './data/schema.js';
 import { applySettings } from './pages/settings.js';
 import { HomePage, HomeTopBar, SiteFooter } from './pages/home.js';
 
-export async function start({ root = document.getElementById('app'), devFixture = null, inlineData, inlinePortraits, inlineEras } = {}) {
-  const api = CONFIG.ADAPTER === 'local' ? new LocalAdapter({ devFixture, inlineData, inlinePortraits, inlineEras }) : createApi();
+export async function start({ root = document.getElementById('app'), devFixture = null, inlineData, inlinePortraits, inlineEras, inlineTournaments, inlineTournamentImages } = {}) {
+  const api = CONFIG.ADAPTER === 'local' ? new LocalAdapter({ devFixture, inlineData, inlinePortraits, inlineEras, inlineTournaments, inlineTournamentImages }) : createApi();
   const settings = await api.getSettings();
   if (devFixture && /[?&]dev=1\b/.test(location.search) && !settings.useDevFixture) { settings.useDevFixture = true; await api.saveSettings(settings); }
   applySettings(settings);
   // Licensed portraits (separate from player data). Any failure just means initials avatars everywhere.
   try { const pt = await api.getPortraits(); setPortraitIndex((pt && pt.portraits && !Array.isArray(pt.portraits) ? pt : normalizePortraits(pt)).portraits); } catch { setPortraitIndex({}); }
+  try { const th = await api.getHistory(); setTournamentImageIndex(th.images || {}); } catch { setTournamentImageIndex({}); }
 
   // One shell for every page: Home's top bar (logo, six tabs, coins, avatar) + Home's footer, on the Home background.
   // Home itself draws its own copy of both (full-bleed design), so the shell's chrome steps aside there (.home-mode).

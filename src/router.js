@@ -13,6 +13,8 @@ import { ProfilePage } from './pages/profile.js';
 import { SettingsPage } from './pages/settings.js';
 import { CreditsPage } from './pages/credits.js';
 import { AdminPortraitsPage } from './pages/admin_portraits.js';
+import { HistoryPage, HistoryDetailPage } from './pages/history.js';
+import { AdminTournamentsPage } from './pages/admin_tournaments.js';
 import { PlayPage } from './pages/play.js';
 import { CompetitivePage } from './pages/competitive.js';
 import { StorePage } from './pages/store.js';
@@ -37,12 +39,15 @@ export const ROUTES = [
   { re: /^\/manager\/?$/, page: ManagerPage, title: 'Manager Mode', nav: '#/play' },
   { re: /^\/tournaments\/?$/, page: TournamentsPage, title: 'Tournaments', nav: '#/play' },
   { re: /^\/tournaments\/(.+)$/, page: TournamentPage, title: 'Tournament', nav: '#/play' },
+  { re: /^\/history\/?$/, page: HistoryPage, title: 'Tournament History', nav: '#/competitive' },
+  { re: /^\/history\/([a-z0-9-]+)\/?$/, page: HistoryDetailPage, title: 'Tournament History', nav: '#/competitive' },
   { re: /^\/players\/?$/, page: PlayersPage, title: 'Players', nav: '#/competitive' },
   { re: /^\/players\/(.+)$/, page: PlayerPage, title: 'Player', nav: '#/competitive' },
   { re: /^\/leaderboards\/?$/, page: LeaderboardsPage, title: 'Leaderboards', nav: '#/competitive' },
   { re: /^\/credits\/?$/, page: CreditsPage, title: 'Credits', nav: '#/account' },
   { re: /^\/privacy\/?$/, page: PrivacyPage, title: 'Privacy', nav: '#/account' },
   { re: /^\/admin\/portraits\/?$/, page: AdminPortraitsPage, title: 'Portrait admin', nav: '#/account' },
+  { re: /^\/admin\/tournaments\/?$/, page: AdminTournamentsPage, title: 'Tournament admin', nav: '#/account' },
   { re: /^\/profile\/?$/, page: ProfilePage, title: 'My Profile', nav: '#/account' },
   { re: /^\/settings\/?$/, page: SettingsPage, title: 'Settings', nav: '#/account' },
 ];
