@@ -10,6 +10,7 @@ export const ACCOUNT_LINKS = [
   { href: '#/privacy', icon: 'link', title: 'Privacy', body: 'What DropZone keeps and where.' },
   { href: '#/credits', icon: 'link', title: 'Credits', body: 'Data sources and portrait licences.' },
   { href: '#/admin/portraits', icon: 'link', title: 'Portrait admin', body: 'Developer view of portrait coverage.' },
+  { href: '#/admin/control', icon: 'link', title: 'Owner control panel', body: 'Owner only: modes, saves, staff, backups and the audit log.' },
 ];
 
 export async function AccountPage() {
