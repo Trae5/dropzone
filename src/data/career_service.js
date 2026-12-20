@@ -22,6 +22,7 @@ import { ensureStore, buyItem, refund, equip, toggleFavorite, setPrimary, moveRe
 import { ensureSocial, syncSocial, sendMessage, markRead, markFeedSeen, setBlocked, report, setPrefs, respondSocialInvite } from '../engine/social.js';
 import { normalizeItemShop, rotationFor, findShopItem } from './item_shop.js';
 import { lobbyOffset } from '../engine/difficulty.js';
+import { validateCareerEdit, applyCareerEdit, validateBackup } from '../engine/admin.js';
 
 export class ServiceError extends Error {
   constructor(status, code, message) { super(message || code); this.status = status; this.code = code; }
@@ -267,6 +268,43 @@ export function createCareerService({ repo, now = () => new Date().toISOString()
       if (r.error) throw new ServiceError(409, 'BLOCKED', r.error);
       if (r.repeat) return view(rec, { repeat: true });
       return view(await save(rec, r.state, body.version), { intent: r.intent || null, invite: r.invite || null, typingMs: r.typingMs || 0 });
+    },
+    // Build G: owner career editor. Validated by engine/admin.js; the save is marked adminEdited and leaves the leaderboard.
+    async adminEdit(ownerId, id, body = {}) {
+      const rec = await load(ownerId, id);
+      const { errors, clean } = validateCareerEdit(rec.state, body.edit);
+      if (Object.keys(errors).length) { const e = bad(Object.values(errors)[0]); e.errors = errors; throw e; }
+      const r = applyCareerEdit(rec.state, clean, { by: body.by || ownerId, at: now() });
+      if (!r.changes.length) return view(rec, { changes: [] });
+      return view(await save(rec, r.state, body.version), { changes: r.changes });
+    },
+    // Full save records for a backup (owner's own saves only).
+    async exportSaves(ownerId) {
+      if (!ownerId) throw new ServiceError(401, 'AUTH', 'Sign in first');
+      const out = [];
+      for (const c of await repo.listCareers(ownerId)) { const r = await repo.getCareer(ownerId, c.id); if (r) out.push(r); }
+      return out;
+    },
+    // Restore from validated backup text. Existing saves with the same id are replaced (version moves forward);
+    // others are added. A save whose nickname clashes with a different save is skipped, never merged.
+    async importSaves(ownerId, text) {
+      if (!ownerId) throw new ServiceError(401, 'AUTH', 'Sign in first');
+      const v = validateBackup(text);
+      if (!v.ok) { const e = bad(v.errors[0]); e.errors = v.errors; throw e; }
+      const restored = []; const skipped = [];
+      for (const raw of v.backup.careers) {
+        const rec = { ...raw, ownerId, nicknameNorm: normalizeNickname(raw.nickname), state: { ...raw.state, ownerId, player: { ...raw.state.player, ownerId } }, updatedAt: now() };
+        const cur = await repo.getCareer(ownerId, rec.id);
+        try {
+          if (cur) await repo.updateCareer({ ...rec, version: cur.version + 1, createdAt: cur.createdAt }, cur.version);
+          else await repo.insertCareer({ ...rec, createdAt: rec.createdAt || now() });
+          restored.push({ id: rec.id, nickname: rec.nickname, replaced: !!cur });
+        } catch (e) {
+          if (!(e instanceof RepoError)) throw e;
+          skipped.push({ id: rec.id, nickname: rec.nickname, reason: e.code === 'DUPLICATE' ? 'Another save already uses this nickname or creation id' : 'Save changed while restoring' });
+        }
+      }
+      return { restored, skipped };
     },
     async deleteCareer(ownerId, id) {
       if (!ownerId) throw new ServiceError(401, 'AUTH', 'Sign in first');

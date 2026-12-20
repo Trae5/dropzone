@@ -14,6 +14,8 @@ import { HISTORY_ERAS, applyOverlay, normalizeHistory, normalizeTournament, norm
 import { normalizePros, previewCorrections } from './pros.js';
 import { normalizeMaps, previewMapCorrections } from './maps.js';
 import { normalizeItemShop } from './item_shop.js';
+import { BOTS } from '../engine/social.js';
+import { normalizeFlags, applyFlagsPatch, patchAction, buildAuditEntry, appendAudit, assignRole, dashboardCounts, makeBackup } from '../engine/admin.js';
 
 // Owner id for careers saved in this browser. Accounts (email + password) live on the server; the
 // local site has no sign-in, so everything saved here belongs to this browser only.
@@ -142,6 +144,58 @@ export class LocalAdapter {
   async careerStore(id, body) { return (await this.careerService()).store(LOCAL_OWNER, id, body); }
   async careerSocial(id, body) { return (await this.careerService()).social(LOCAL_OWNER, id, body); }
   async deleteCareer(id) { return (await this.careerService()).deleteCareer(LOCAL_OWNER, id); }
+  // ---- Build G: Owner Control Panel (REAL in this browser: flags, staff list and audit log live in localStorage) ----
+  _audit(action, target, before, after) {
+    const e = buildAuditEntry({ by: LOCAL_OWNER, role: 'owner', action, target, before, after });
+    store.set('adminAudit', appendAudit(store.get('adminAudit', []), e)); return e;
+  }
+  async adminControlState() {
+    const safe = async (f) => { try { return await f(); } catch { return null; } };
+    const ds = await safe(() => this.dataset()); const hist = await safe(() => this.getHistory());
+    const maps = await safe(() => this.getMaps()); const shop = await safe(() => this.getItemShop());
+    const saves = await safe(() => this.listCareers());
+    const counts = dashboardCounts({
+      players: ds && ds.players, tournaments: hist && hist.loaded ? hist.tournaments : null,
+      maps: maps && maps.loaded ? maps.seasons : null, storeItems: shop && shop.loaded ? shop.items : null,
+      socialBots: BOTS, saves,
+    });
+    return { source: 'local', deployed: false, role: 'owner', counts, flags: normalizeFlags(store.get('adminFlags', null)), staff: store.get('adminStaff', [{ user: 'local', role: 'owner' }]) };
+  }
+  async adminSetFlags(patch) {
+    const cur = normalizeFlags(store.get('adminFlags', null)); const r = applyFlagsPatch(cur, patch);
+    if (r.errors.length) { const e = new Error(r.errors[0]); e.errors = r.errors; throw e; }
+    store.set('adminFlags', r.flags);
+    const k = patchAction(patch); this._audit(k, k, cur[k] ?? null, r.flags[k] ?? null);
+    return r.flags;
+  }
+  async adminSetMaintenance(on, message = '') { return this.adminSetFlags({ maintenance: { on: !!on, message } }); }
+  async adminSetRole(user, role) {
+    const r = assignRole(store.get('adminStaff', [{ user: 'local', role: 'owner' }]), { user, role }, 'owner');
+    if (r.error) throw new Error(r.error);
+    store.set('adminStaff', r.staff); this._audit('role', r.user, r.before, r.after);
+    return r.staff;
+  }
+  async adminAudit() { return store.get('adminAudit', []); }
+  async adminPlayers() {
+    const ds = await this.dataset(); const saves = await this.listCareers();
+    return { pros: ds.players.map((p) => ({ id: p.id, handle: p.handle, region: p.region, editable: false })), created: saves.map((c) => ({ ...c, editable: true })) };
+  }
+  async adminEditCareer(id, edit, version) {
+    const svc = await this.careerService(); const r = await svc.adminEdit(LOCAL_OWNER, id, { edit, by: LOCAL_OWNER, version });
+    if (r.changes.length) this._audit('career_edit', id, null, r.changes);
+    return r;
+  }
+  async adminExportSaves() {
+    const careers = await (await this.careerService()).exportSaves(LOCAL_OWNER);
+    const b = makeBackup({ careers, flags: store.get('adminFlags', null) });
+    this._audit('backup_export', `${careers.length} saves`, null, null);
+    return b;
+  }
+  async adminImportSaves(text) {
+    const r = await (await this.careerService()).importSaves(LOCAL_OWNER, text);
+    this._audit('backup_import', `${r.restored.length} restored, ${r.skipped.length} skipped`, null, r.restored.map((x) => x.id));
+    return r;
+  }
   // ---- user data (dev stand-in) ----
   async getRosters() { return store.get('rosters', []); }
   async saveRoster(r) { const x = { ...r, id: r.id || uid('roster'), savedAt: new Date().toISOString() }; store.set('rosters', [x, ...store.get('rosters', []).filter((y) => y.id !== x.id)]); return x; }
@@ -341,6 +395,16 @@ export class RemoteAdapter {
     return { ...normalizeItemShop(doc), loaded: doc !== null, source: 'remote' };
   }
   async deleteCareer(id) { return this.req('DELETE', '/career/' + encodeURIComponent(id)); }
+  // ---- Build G: Owner Control Panel. Worker endpoints exist and are tested with a mock database, NOT DEPLOYED. ----
+  async adminControlState() { return { ...(await this.req('GET', '/admin/control/state')), source: 'remote', deployed: false }; }
+  async adminSetFlags(patch) { return this.req('PUT', '/admin/control/flags', patch); }
+  async adminSetMaintenance(on, message = '') { return this.req('PUT', '/admin/control/flags', { maintenance: { on: !!on, message } }); }
+  async adminSetRole(user, role) { return this.req('POST', '/admin/control/roles', { user, role }); }
+  async adminAudit() { return this.req('GET', '/admin/control/audit'); }
+  async adminPlayers() { return { pros: [], created: await this.listCareers() }; }
+  async adminEditCareer(id, edit, version) { return this.req('POST', '/career/' + encodeURIComponent(id) + '/admin-edit', { edit, version }); }
+  async adminExportSaves() { throw new Error('Backups are for saves in this browser only'); }
+  async adminImportSaves() { throw new Error('Backups are for saves in this browser only'); }
   async deleteAccount() { return this.req('DELETE', '/me'); }
   async getRosters() { return this.req('GET', '/rosters'); }
   async saveRoster(r) { return this.req('POST', '/rosters', r); }
