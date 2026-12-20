@@ -17,6 +17,7 @@ import {
   userTeam, available, indexPlayers, makePick, autoPickFor, runAiTurns, secondsLeft, finishDraft, replayDraft,
   saveDraft, loadDraft, listDrafts, deleteDraft, summary,
 } from '../engine/draft.js';
+import { Page } from '../components/layout.js';
 
 export const memberOf = (p) => ({ id: p.id, handle: p.handle, ovr: p.sim.ovr, org: p.team ? p.team.value : null, role: p.skills.role ? p.skills.role.value : null, isDevFixture: p.isDevFixture });
 
@@ -32,7 +33,7 @@ const segGroup = (label, opts, get, set) => {
 
 export async function DraftPage({ api }) {
   const world = await loadWorld(api);
-  const root = h('div.page');
+  const root = Page({ layout: 'tool', section: 'play', active: '#/draft' });
   let tab = 'draft';
   const panels = { draft: h('div.dz-panel'), history: h('div.dz-panel'), quick: h('div.dz-panel') };
   const showTab = () => Object.entries(panels).forEach(([k, el]) => { if (k === tab) el.removeAttribute('hidden'); else el.setAttribute('hidden', ''); });

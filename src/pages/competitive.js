@@ -8,6 +8,7 @@ import { Leaderboard } from '../components/leaderboard.js';
 import { loadWorld, rankPlayers, headToHead, resultsFrom, calendarFrom } from '../data/world.js';
 import { DataState, DataStamp } from './common.js';
 import { NEWS } from '../data/news.js';
+import { Page } from '../components/layout.js';
 
 export const COMPETITIVE_TABS = ['calendar', 'results', 'players', 'teams', 'rankings', 'h2h', 'news'];
 
@@ -25,8 +26,8 @@ export async function CompetitivePage({ api, params = [] }) {
     { id: 'news', label: 'News', render: () => NewsTab() },
   ];
   const active = COMPETITIVE_TABS.includes(params[0]) ? params[0] : 'calendar';
-  return h('div.page.comp',
-    PageHead('Competitive', 'Real pro scene: schedule, results, players, teams and rankings. Every fact links to its source.', LinkButton('Tournament History', '#/history')),
+  return Page({ layout: 'tool', section: 'competitive', active: '#/competitive', cls: 'comp' },
+    PageHead('Competitive', 'Real pro scene: schedule, results, players, teams and rankings. Every fact links to its source.', LinkButton('Tournament History', '#/history'), LinkButton('Pro Database', '#/pros', 'ghost'), LinkButton('Maps', '#/maps', 'ghost')),
     h('div.comp-sum',
       h('span', h('b', String(world.players.length)), ' players'),
       h('span', h('b', String(world.teams.length)), ' teams'),

@@ -27,11 +27,11 @@ const CARDS = [
 
 export function HomeTopBar(active = '#/') {
   return h('header.dzh-top',
-    h('a.dzh-logo', { href: '#/', 'aria-label': 'DropZone home' }, h('img', { src: ASSETS.logo, alt: 'DZ', width: '92', height: '58' })),
+    h('a.dzh-logo', { href: '#/', 'aria-label': 'DropZone home', 'aria-current': active === '#/' ? 'page' : null }, h('img', { src: ASSETS.logo, alt: 'DZ', width: '92', height: '58' })),
     h('nav.dzh-tabs', { 'aria-label': 'Main' }, NAV_ITEMS.map((n) => h('a.dzh-tab', { href: n.href, 'aria-current': n.href === active ? 'page' : null }, ic(n.dz), h('span', n.label)))),
     h('span.dzh-sp'),
     h('a.dzh-coin', { href: '#/store', 'aria-label': 'V-coins: 0 (simulated currency)' }, h('span.dzh-v', 'V'), h('b', '0')),
-    h('a.dzh-avatar', { href: '#/account', 'aria-label': 'Account' }, ic('user')));
+    h('a.dzh-avatar', { href: '#/account', 'aria-label': 'Account', 'aria-current': active === '#/account' ? 'page' : null }, ic('user')));
 }
 
 // One shared online/offline listener for every status line on screen.

@@ -2,6 +2,7 @@ import { Portrait } from '../components/portrait.js';
 import { h, region } from '../components/dom.js';
 import { Card, Table, Tabs, SourceLink, PageHead, ChoiceField, fmtNum, fmtMoney, fmtDate, Badge } from '../components/ui.js';
 import { DataState, DataStamp, regionOptions } from './common.js';
+import { Page } from '../components/layout.js';
 
 export async function LeaderboardsPage({ api }) {
   const st = { region: 'ALL' };
@@ -26,7 +27,7 @@ export async function LeaderboardsPage({ api }) {
     { id: 'earnings', label: 'Earnings', render: () => { const b = board('earnings'); boards = [b]; return b.el; } },
   ]);
   const ds = await api.dataset();
-  return h('div.page', PageHead('Leaderboards', 'Real rankings from sourced data, globally or by region.'), DataStamp(ds),
+  return Page({ layout: 'list', section: 'competitive', active: '#/leaderboards' }, PageHead('Leaderboards', 'Real rankings from sourced data, globally or by region.'), DataStamp(ds),
     Card({}, ChoiceField({ label: 'Region', options: regionOptions(), value: 'ALL', onChange: (v) => { st.region = v; boards.forEach((b) => b.update()); } })),
     Card({}, h('p.muted.small', Badge('historical'), ' Official figures only. Simulated results never feed these boards.'), tabs));
 }

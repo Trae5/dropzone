@@ -1,5 +1,6 @@
 import { h, region } from '../components/dom.js';
 import { Card, PageHead, TextField, ColorField, Form, FormError, toast, ConfirmButton, EmptyState, Badge } from '../components/ui.js';
+import { Page } from '../components/layout.js';
 
 export const SWATCHES = ['#168BFF', '#45B5FF', '#22C55E', '#F59E0B', '#EF4444', '#A855F7', '#EC4899', '#F8FAFC'];
 export function validOrg({ name, tag }) {
@@ -34,6 +35,6 @@ export async function ManagerPage({ api }) {
   TextField({ label: 'Tag', maxLength: 4, placeholder: '2 to 4 characters', onInput: (v) => { st.tag = v; drawPreview(); } }),
   ColorField({ label: 'Org color', value: st.color, swatches: SWATCHES, onChange: (c) => { st.color = c; drawPreview(); } }),
   preview, err.el);
-  return h('div.page', PageHead('Manager Mode', 'Found your own esports org. Real orgs aren’t playable as yours; this one is all you.'),
+  return Page({ layout: 'form', section: 'play', active: '#/manager' }, PageHead('Manager Mode', 'Found your own esports org. Real orgs aren’t playable as yours; this one is all you.'),
     Card({ title: 'New org' }, form), Card({ title: 'Your orgs' }, list.el));
 }
