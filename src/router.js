@@ -15,6 +15,10 @@ import { CreditsPage } from './pages/credits.js';
 import { AdminPortraitsPage } from './pages/admin_portraits.js';
 import { HistoryPage, HistoryDetailPage } from './pages/history.js';
 import { AdminTournamentsPage } from './pages/admin_tournaments.js';
+import { ProsPage, ProRankingsPage, ProProfilePage } from './pages/pros.js';
+import { AdminProsPage } from './pages/admin_pros.js';
+import { MapsPage, MapViewerPage } from './pages/maps.js';
+import { AdminMapsPage } from './pages/admin_maps.js';
 import { PlayPage } from './pages/play.js';
 import { CompetitivePage } from './pages/competitive.js';
 import { StorePage } from './pages/store.js';
@@ -39,6 +43,11 @@ export const ROUTES = [
   { re: /^\/manager\/?$/, page: ManagerPage, title: 'Manager Mode', nav: '#/play' },
   { re: /^\/tournaments\/?$/, page: TournamentsPage, title: 'Tournaments', nav: '#/play' },
   { re: /^\/tournaments\/(.+)$/, page: TournamentPage, title: 'Tournament', nav: '#/play' },
+  { re: /^\/pros\/?$/, page: ProsPage, title: 'Pro Player Database', nav: '#/competitive' },
+  { re: /^\/pros\/rankings\/?$/, page: ProRankingsPage, title: 'Pro Rankings', nav: '#/competitive' },
+  { re: /^\/pros\/([a-z0-9-]+)\/?$/, page: ProProfilePage, title: 'Pro Player', nav: '#/competitive' },
+  { re: /^\/maps\/?$/, page: MapsPage, title: 'Maps', nav: '#/competitive' },
+  { re: /^\/maps\/([a-z0-9-]+)\/?$/, page: MapViewerPage, title: 'Map', nav: '#/competitive' },
   { re: /^\/history\/?$/, page: HistoryPage, title: 'Tournament History', nav: '#/competitive' },
   { re: /^\/history\/([a-z0-9-]+)\/?$/, page: HistoryDetailPage, title: 'Tournament History', nav: '#/competitive' },
   { re: /^\/players\/?$/, page: PlayersPage, title: 'Players', nav: '#/competitive' },
@@ -48,6 +57,8 @@ export const ROUTES = [
   { re: /^\/privacy\/?$/, page: PrivacyPage, title: 'Privacy', nav: '#/account' },
   { re: /^\/admin\/portraits\/?$/, page: AdminPortraitsPage, title: 'Portrait admin', nav: '#/account' },
   { re: /^\/admin\/tournaments\/?$/, page: AdminTournamentsPage, title: 'Tournament admin', nav: '#/account' },
+  { re: /^\/admin\/pros\/?$/, page: AdminProsPage, title: 'Pro database admin', nav: '#/account' },
+  { re: /^\/admin\/maps\/?$/, page: AdminMapsPage, title: 'Map admin', nav: '#/account' },
   { re: /^\/profile\/?$/, page: ProfilePage, title: 'My Profile', nav: '#/account' },
   { re: /^\/settings\/?$/, page: SettingsPage, title: 'Settings', nav: '#/account' },
 ];

@@ -9,9 +9,10 @@ import { setTournamentImageIndex } from './components/tournament_logo.js';
 import { normalizePortraits } from './data/schema.js';
 import { applySettings } from './pages/settings.js';
 import { HomePage, HomeTopBar, SiteFooter } from './pages/home.js';
+import { Page } from './components/layout.js';
 
-export async function start({ root = document.getElementById('app'), devFixture = null, inlineData, inlinePortraits, inlineEras, inlineTournaments, inlineTournamentImages } = {}) {
-  const api = CONFIG.ADAPTER === 'local' ? new LocalAdapter({ devFixture, inlineData, inlinePortraits, inlineEras, inlineTournaments, inlineTournamentImages }) : createApi();
+export async function start({ root = document.getElementById('app'), devFixture = null, inlineData, inlinePortraits, inlineEras, inlineTournaments, inlineTournamentImages, inlinePlayers, inlineMaps } = {}) {
+  const api = CONFIG.ADAPTER === 'local' ? new LocalAdapter({ devFixture, inlineData, inlinePortraits, inlineEras, inlineTournaments, inlineTournamentImages, inlinePlayers, inlineMaps }) : createApi();
   const settings = await api.getSettings();
   if (devFixture && /[?&]dev=1\b/.test(location.search) && !settings.useDevFixture) { settings.useDevFixture = true; await api.saveSettings(settings); }
   applySettings(settings);
@@ -37,7 +38,7 @@ export async function start({ root = document.getElementById('app'), devFixture 
   async function render() {
     const my = ++seq;
     const r = resolve(location.hash);
-    if (!r) { shell.classList.remove('home-mode'); syncTop(null); document.title = 'Not found · DropZone'; clear(content); append(content, [h('div.page', EmptyState({ title: 'That page doesn’t exist', action: LinkButton('Go home', '#/') }))]); return; }
+    if (!r) { shell.classList.remove('home-mode'); syncTop(null); document.title = 'Not found · DropZone'; clear(content); append(content, [Page({ layout: 'placeholder', cls: 'page-404' }, EmptyState({ title: 'That page doesn’t exist', action: LinkButton('Go home', '#/') }))]); return; }
     shell.classList.toggle('home-mode', r.page === HomePage); if (r.page !== HomePage) syncTop(r.nav);
     document.title = `${r.title} · DropZone`;
     clear(content); content.appendChild(Skeleton({ lines: 3, cards: 4 }));
