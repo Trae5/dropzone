@@ -3,6 +3,7 @@
 // through the api (advance / register / decide / plan), so the engine stays the single source of truth.
 import { h, clear } from '../components/dom.js';
 import { Card, Badge, Button, LinkButton, ConfirmButton, EmptyState, TextField, ErrorState, Skeleton, Table, toast, fmtMoney, fmtNum } from '../components/ui.js';
+import { StorePanel, newStoreUi } from './career_store.js';
 import { Meter, Stepper } from '../components/controls.js';
 import { TournamentLogo, tournamentImageFor } from '../components/tournament_logo.js';
 import { Portrait } from '../components/portrait.js';
@@ -103,7 +104,8 @@ export async function CareerHubPage({ api, params = [] }) {
   let routine = { activity: 'training', sessionId: 'aim', hours: 8 };
   let pendingFocus = null, pendingPartner, jobHours = 8, monthStart = null, pickDay = null;
   // Build B UI state: real pros + Tournament History (loaded in the background), spot pick, tournament draft
-  const extras = { pros: null, prosStatus: 'loading', history: null };
+  const extras = { pros: null, prosStatus: 'loading', history: null, shop: null, shopStatus: 'loading' };
+  const storeUi = newStoreUi();
   let spotSel = null, tdraft = null, navOpen = false;
 
   const fail = (e) => {
@@ -132,6 +134,9 @@ export async function CareerHubPage({ api, params = [] }) {
       extras.pros = list.map((x) => ({ id: x.id, handle: x.handle, region: x.region || null, ovr: x.ovr != null ? x.ovr : null })).filter((x) => x.id && x.handle);
       extras.prosStatus = extras.pros.length ? 'ok' : 'missing'; } catch { extras.pros = []; extras.prosStatus = 'missing'; }
     try { const hi = api.getHistory ? await api.getHistory() : null; extras.history = (hi && Array.isArray(hi.tournaments)) ? hi.tournaments : []; } catch { extras.history = []; }
+    if (tab === 'store') {
+      try { extras.shop = api.getItemShop ? await api.getItemShop() : null; extras.shopStatus = extras.shop ? 'ok' : 'missing'; } catch { extras.shop = null; extras.shopStatus = 'missing'; }
+    }
     if (view && !busy) draw();
   }
 
@@ -534,7 +539,9 @@ export async function CareerHubPage({ api, params = [] }) {
         : h('p.nodata', 'Tap a spot on the board to see it.'),
       (sp.log || []).length ? h('ul.plain.notes', sp.log.slice(0, 6).map((l) => h('li', h('span.how', `${dayLabel(s, l.day)} `), `${l.won ? 'Won' : 'Lost'} ${l.name} (${l.chance}% chance)`))) : null);
   }
-  function store() { return Card({ title: 'Store', kicker: 'Unlocks in the next build' }, h('p', 'Gear and upgrades are not built yet. Your balance keeps growing from events, streams and your job.')); }
+  function store(s, p) {
+    return StorePanel({ s, p, view, api, id, busy, act, extras, ui: storeUi, redraw: draw });
+  }
 
   // ---------- Career (stats + history) ----------
   function career(s, p) { return h('div.stack', stats(s, p), settingsCard(s, p), history(s)); }
