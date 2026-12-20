@@ -1186,3 +1186,21 @@ img, svg, video { max-width: 100%; }
 .staff-dept h3 { margin: 0 0 6px; font-size: 14px; color: #45B5FF; }
 @media (min-width: 640px) { .club-head { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); } .club-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); } .club-grid, .staff-catalog { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (min-width: 980px) { .club-grid, .staff-catalog { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* ---------- Build F: polish (perf + motion + consistency) ----------
+   Weak cloud GPUs: no blur on the sticky bar (it repainted on every scroll), page entry is a short opacity fade
+   (no transform), the hero rings pulse 3 times then stop instead of forever, the footer skips layout/paint while
+   off screen. prefers-reduced-motion turns every animation and transition off. */
+.top { backdrop-filter: none; -webkit-backdrop-filter: none; background: rgba(8,15,29,.97); }
+.page { animation: dz-fade .18s ease-out both; }
+.starter { animation: dz-fade .2s ease-out both; }
+@keyframes dz-fade { from { opacity: 0; } to { opacity: 1; } }
+.ring { animation-iteration-count: 3; animation-fill-mode: forwards; }
+.dzh-foot { content-visibility: auto; contain-intrinsic-size: auto 66px; }
+.content:focus, .content h1[tabindex="-1"]:focus { outline: none; }
+.content h1[tabindex="-1"]:focus-visible { outline: 2px solid var(--blue); outline-offset: 4px; border-radius: 6px; }
+.save-fix { margin: 0; padding: 10px 14px; border-radius: 10px; background: rgba(255,196,0,.08); border: 1px solid rgba(255,196,0,.35); color: var(--text); font-size: 14px; line-height: 1.45; }
+.save-fix strong { color: #FFD666; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
