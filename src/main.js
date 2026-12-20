@@ -34,22 +34,32 @@ export async function start({ root = document.getElementById('app'), devFixture 
     const ds = await api.dataset();
     chip.textContent = ds.status === 'ok' ? `${ds.players.length} real pros` : ds.status === 'dev' ? 'Dev fixture' : 'Real data pending';
   };
-  let seq = 0;
+  let seq = 0; let lastHash = null;
+  // Build F: after a real navigation (not the first paint, not a refresh) move focus to the new page's h1 so
+  // keyboard / screen-reader users land on the new content; content is aria-busy while a page loads.
+  const focusHeading = (node) => {
+    const h1 = node && typeof node.querySelector === 'function' ? node.querySelector('h1') : null;
+    if (!h1) return;
+    h1.setAttribute('tabindex', '-1');
+    try { h1.focus({ preventScroll: true }); } catch { /* old browsers */ }
+  };
   async function render() {
     const my = ++seq;
+    const navigated = lastHash !== null && lastHash !== location.hash; lastHash = location.hash;
     const r = resolve(location.hash);
     if (!r) { shell.classList.remove('home-mode'); syncTop(null); document.title = 'Not found · DropZone'; clear(content); append(content, [Page({ layout: 'placeholder', cls: 'page-404' }, EmptyState({ title: 'That page doesn’t exist', action: LinkButton('Go home', '#/') }))]); return; }
     shell.classList.toggle('home-mode', r.page === HomePage); if (r.page !== HomePage) syncTop(r.nav);
     document.title = `${r.title} · DropZone`;
-    clear(content); content.appendChild(Skeleton({ lines: 3, cards: 4 }));
+    clear(content); content.setAttribute('aria-busy', 'true'); content.appendChild(Skeleton({ lines: 3, cards: 4 }));
     try {
       const node = await r.page({ api, params: r.params, refresh: async () => { await syncChip(); render(); } });
       if (my !== seq) return;
-      clear(content); content.appendChild(node);
+      clear(content); content.appendChild(node); content.setAttribute('aria-busy', 'false');
       if (typeof window.scrollTo === 'function') window.scrollTo(0, 0);
+      if (navigated) focusHeading(node);
     } catch (e) {
       if (my !== seq) return;
-      console.error(e); clear(content);
+      console.error(e); clear(content); content.setAttribute('aria-busy', 'false');
       content.appendChild(ErrorState({ title: 'This page hit an error', body: String(e && e.message || e), onRetry: render }));
     }
   }
