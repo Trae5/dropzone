@@ -23,6 +23,7 @@ import { ensureSocial, syncSocial, sendMessage, markRead, markFeedSeen, setBlock
 import { normalizeItemShop, rotationFor, findShopItem } from './item_shop.js';
 import { lobbyOffset } from '../engine/difficulty.js';
 import { validateCareerEdit, applyCareerEdit, validateBackup } from '../engine/admin.js';
+import { ensureClub, offer, release, renew, setAutoRenew, renameClub, markInboxRead, clubTrainingBonus, clubAfterDay } from '../engine/club.js';
 
 export class ServiceError extends Error {
   constructor(status, code, message) { super(message || code); this.status = status; this.code = code; }
@@ -164,9 +165,11 @@ export function createCareerService({ repo, now = () => new Date().toISOString()
       const days = Math.max(1, Math.min(MAX_DAYS, Math.floor(Number(body.days) || 1)));
       const reports = []; let pending = null; let error = null;
       for (let i = 0; i < days; i++) {
-        const r = advanceDay(s, { activity: body.activity, sessionId: body.sessionId, hours: Number(body.hours) || undefined, interactive: !!body.interactive });
+        const action = { activity: body.activity, sessionId: body.sessionId, hours: Number(body.hours) || undefined, interactive: !!body.interactive };
+        // Build C: coaches add a capped training bonus through the existing staffBonus hook (0 with no staff).
+        const r = advanceDay(s, action, { staffBonus: clubTrainingBonus(s, action) });
         if (r.error) { error = r.error; break; }
-        s = r.state;
+        s = (r.pending || r.state.pending) ? r.state : clubAfterDay(s, r.state, r.report);
         if (r.report) { reports.push(r.report); if (repo.logDay) await repo.logDay(rec.id, r.report.season || s.season, r.report.day, r.report.activity, r.report).catch(() => {}); }
         if (r.pending || s.pending) { pending = s.pending; break; }
         // a multi-day sim stops the morning of a registered event, so the player decides how to play it
@@ -179,6 +182,7 @@ export function createCareerService({ repo, now = () => new Date().toISOString()
       const rec = await load(ownerId, id);
       const r = playDecision(rec.state, body.option, { simRest: !!body.simRest });
       if (r.error) throw new ServiceError(409, 'BLOCKED', r.error);
+      if (!r.pending && r.report) r.state = clubAfterDay(rec.state, r.state, r.report);
       return view(await save(rec, r.state, body.version), { pending: r.pending || null, report: r.report || null });
     },
     async register(ownerId, id, body = {}) {
@@ -243,6 +247,31 @@ export function createCareerService({ repo, now = () => new Date().toISOString()
     },
     // Build E: Social + DMs. All in-game; nothing is ever posted outside DropZone. body.key makes a send or a
     // report safe to resend. Invitations linked to a real squad request or a calendar event are carried out here.
+    // Build C: the player's club and its FICTIONAL staff. Money moves only through the Build D ledger.
+    async club(ownerId, id, body = {}) {
+      const rec = await load(ownerId, id); const a = String(body.action || '');
+      const key = String(body.key || '');
+      let r;
+      if (a === 'open') { const st = ensureClub(rec.state); r = { state: st, unchanged: st === rec.state }; }
+      else if (!rec.state.club) throw new ServiceError(409, 'BLOCKED', 'Open your club first');
+      else {
+        const s0 = ensureClub(rec.state);
+        if (a === 'offer') r = offer(s0, { candidateId: String(body.candidateId || ''), salary: body.salary, weeks: body.weeks, key, autoRenew: !!body.autoRenew });
+        else if (a === 'release') r = release(s0, { staffId: String(body.staffId || ''), key });
+        else if (a === 'renew') r = renew(s0, { staffId: String(body.staffId || ''), salary: body.salary, weeks: body.weeks });
+        else if (a === 'autoRenew') r = setAutoRenew(s0, { staffId: String(body.staffId || ''), on: !!body.on });
+        else if (a === 'rename') r = renameClub(s0, { name: body.name });
+        else if (a === 'read') r = markInboxRead(s0, { messageId: body.messageId ? String(body.messageId) : null });
+        else if (a === 'register') { // a Career Manager inbox recommendation; same rules as the calendar
+          const g = register(refreshStatuses(JSON.parse(JSON.stringify(s0))), String(body.eventId || ''));
+          if (!g.ok) throw new ServiceError(409, 'BLOCKED', g.reason || 'Registration is closed');
+          r = { state: g.state };
+        } else throw bad('Unknown club action');
+      }
+      if (r.error) throw new ServiceError(409, 'BLOCKED', r.error);
+      if (r.repeat || r.unchanged) return view(rec, { repeat: !!r.repeat });
+      return view(await save(rec, r.state, body.version), { outcome: r.outcome || null, counter: r.counter || null, offersLeft: r.offersLeft != null ? r.offersLeft : null, fee: r.fee || 0 });
+    },
     async social(ownerId, id, body = {}) {
       const rec = await load(ownerId, id); const a = String(body.action || '');
       const botId = String(body.botId || '');
