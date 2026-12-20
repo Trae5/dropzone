@@ -19,6 +19,7 @@ import { ProsPage, ProRankingsPage, ProProfilePage } from './pages/pros.js';
 import { AdminProsPage } from './pages/admin_pros.js';
 import { MapsPage, MapViewerPage } from './pages/maps.js';
 import { AdminMapsPage } from './pages/admin_maps.js';
+import { AdminControlPage } from './pages/admin_control.js';
 import { PlayPage } from './pages/play.js';
 import { CompetitivePage } from './pages/competitive.js';
 import { StorePage } from './pages/store.js';
@@ -59,6 +60,7 @@ export const ROUTES = [
   { re: /^\/admin\/tournaments\/?$/, page: AdminTournamentsPage, title: 'Tournament admin', nav: '#/account' },
   { re: /^\/admin\/pros\/?$/, page: AdminProsPage, title: 'Pro database admin', nav: '#/account' },
   { re: /^\/admin\/maps\/?$/, page: AdminMapsPage, title: 'Map admin', nav: '#/account' },
+  { re: /^\/admin\/control\/?$/, page: AdminControlPage, title: 'Owner control panel', nav: '#/account' },
   { re: /^\/profile\/?$/, page: ProfilePage, title: 'My Profile', nav: '#/account' },
   { re: /^\/settings\/?$/, page: SettingsPage, title: 'Settings', nav: '#/account' },
 ];
