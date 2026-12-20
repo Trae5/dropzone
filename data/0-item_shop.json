@@ -1,0 +1,30 @@
+{
+ "schema": 1,
+ "as_of": null,
+ "columns": [
+  "item_id",
+  "name",
+  "type",
+  "rarity",
+  "price_vbucks",
+  "section",
+  "rotation_start_date",
+  "rotation_end_date",
+  "season",
+  "chapter",
+  "year",
+  "styles",
+  "set_name",
+  "source_url",
+  "image_url",
+  "image_credit",
+  "verified",
+  "notes"
+ ],
+ "counts": {
+  "rows": 0,
+  "verified": 0,
+  "rotations": 0
+ },
+ "items": []
+}
