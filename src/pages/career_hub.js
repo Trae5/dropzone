@@ -1,29 +1,71 @@
-// Career Hub: one career's game shell. Six tabs (Centre, Training, Calendar, Club, Store, Career) under a
-// persistent header, with a bottom nav on phones. Every panel reads the saved state and every action goes
+// Career Hub: one career's game shell. Six sections (Career Hub, Training, Calendar, Club, Store, Career History)
+// under a stats header; the Career Hub section is the overview (calendar strip, seasonal lobby, sidebar). Build H. Every panel reads the saved state and every action goes
 // through the api (advance / register / decide / plan), so the engine stays the single source of truth.
 import { h, clear } from '../components/dom.js';
-import { Card, Badge, Button, LinkButton, ConfirmButton, EmptyState, ErrorState, Skeleton, Table, toast, fmtMoney, fmtNum } from '../components/ui.js';
-import { Meter } from '../components/controls.js';
+import { Card, Badge, Button, LinkButton, ConfirmButton, EmptyState, TextField, ErrorState, Skeleton, Table, toast, fmtMoney, fmtNum } from '../components/ui.js';
+import { Meter, Stepper } from '../components/controls.js';
+import { TournamentLogo, tournamentImageFor } from '../components/tournament_logo.js';
 import { Portrait } from '../components/portrait.js';
-import { ATTRIBUTES, ACTIVITIES, TRAINING, DIVISIONS, SEASON } from '../engine/config.js';
+import { ATTRIBUTES, ACTIVITIES, TRAINING, DIVISIONS, SEASON, GROWTH_DIFFICULTIES, TOURNAMENT_DIFFICULTIES } from '../engine/config.js';
+import { SQUAD_MAX } from '../engine/squad.js';
+import { mapFor, heatOf, CONTEST_COOLDOWN } from '../engine/spots.js';
+import { MY_TOURNEY, BADGE_COLORS, historyEventsFor, myTournaments } from '../engine/tournaments.js';
+import { pickerButton, readImageFile } from './career_wizard.js';
 import { sessionOutlook, attrCap } from '../engine/training.js';
 import { EVENT_TYPES, eligibility, upcomingEvents, dayLabel, todayEvent, rankFor, levelFor, ordinal } from '../engine/career.js';
 import { ovrOf } from '../engine/creation.js';
 import { FOCUS, PARTNERS, focusMultipliers, focusPreview, partnerBonus, jobPreview, streamPreview, JOB_HOURS, LIFE_ACTIVITIES, firstStepsView, attrTrend } from '../engine/life.js';
 
 export const HUB_TABS = [
-  { id: '', label: 'Centre', icon: 'M3 11l9-7 9 7v9h-6v-6H9v6H3z' },
+  { id: '', label: 'Career Hub', icon: 'M3 11l9-7 9 7v9h-6v-6H9v6H3z' },
   { id: 'training', label: 'Training', icon: 'M4 10h3v4H4zm13 0h3v4h-3zM7 11h10v2H7zM2 9h2v6H2zm18 0h2v6h-2z' },
   { id: 'calendar', label: 'Calendar', icon: 'M4 5h16v15H4zm0 4h16M8 3v4m8-4v4' },
   { id: 'club', label: 'Club', icon: 'M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z' },
   { id: 'store', label: 'Store', icon: 'M4 8h16l-1 12H5zm4 0a4 4 0 0 1 8 0' },
-  { id: 'career', label: 'Career', icon: 'M4 20V10m6 10V4m6 16v-7m4 7H2' },
+  { id: 'career', label: 'Career History', icon: 'M4 20V10m6 10V4m6 16v-7m4 7H2' },
 ];
 // old sub-routes still open (they now live inside Career)
 const TAB_ALIAS = { stats: 'career', history: 'career' };
 const SOCIALS = ['X', 'Twitch', 'YouTube', 'TikTok', 'Discord'];
 const SOCIAL_KIND = { Twitch: ['life', 'training'], X: ['result', 'division', 'achievement'], Discord: ['registration', 'event'], YouTube: ['season'], TikTok: ['objective'] };
 const MONTH_DAYS = 28;
+const MENU_ICON = 'M4 6h16M4 12h16M4 18h16';
+
+// CONFIDENCE (Build H, hub-only, no engine change): a 0-100 read of how sure the player feels, blended from
+// state the engine already keeps: 40% morale (0-100, default 60) + 30% form (-10..+10 mapped to 0-100)
+// + 30% recent placement (average of the last 5 results, each 100 x (1 - (rank-1)/(teams-1)); 50 when
+// there are no results yet). Rounded and clamped to 0-100.
+export const CONFIDENCE_WEIGHTS = { morale: 0.4, form: 0.3, placement: 0.3 };
+export function confidenceOf(s) {
+  const p = (s && s.player) || {};
+  const morale = Math.max(0, Math.min(100, Number(p.morale ?? 60)));
+  const form = Math.max(-10, Math.min(10, Number(p.form || 0)));
+  const recent = ((s && s.results) || []).filter((r) => Number(r.rank) > 0 && Number(r.teams) > 0).slice(-5);
+  const placement = recent.length
+    ? recent.reduce((a, r) => a + 100 * (1 - (Math.min(r.rank, r.teams) - 1) / Math.max(1, r.teams - 1)), 0) / recent.length : 50;
+  const W = CONFIDENCE_WEIGHTS;
+  const value = Math.round(Math.max(0, Math.min(100, W.morale * morale + W.form * ((form + 10) / 20) * 100 + W.placement * placement)));
+  return { value, morale: Math.round(morale), form, placement: Math.round(placement), sample: recent.length };
+}
+
+// Seasonal lobby palettes (one per in-game month, cycling): sky top, sky bottom, accent.
+const LOBBY_THEMES = [['#0A2A6B', '#04122F', '#45B5FF'], ['#1B1F5E', '#070B26', '#8EA8FF'], ['#0B3B4F', '#03141D', '#4FE0C8'], ['#3A1D55', '#0E0720', '#C59BFF']];
+const figure = (x, k, fill, cls) => `<g transform="translate(${x} ${150 - 30 * k})"><g class="${cls}"><g transform="scale(${k})">` +
+  `<circle cx="0" cy="-62" r="11" fill="${fill}"/><path d="M-16 -46 Q0 -52 16 -46 L21 -9 L13 -9 L10 30 L2 30 L0 2 L-2 30 L-10 30 L-13 -9 L-21 -9 Z" fill="${fill}"/></g></g></g>`;
+const slot = (x) => `<g transform="translate(${x} 129)" opacity=".55"><circle cx="0" cy="-62" r="10" fill="none" stroke="#9DB7E8" stroke-dasharray="3 3"/>` +
+  `<path d="M-14 -46 Q0 -51 14 -46 L18 -10 L-18 -10 Z" fill="none" stroke="#9DB7E8" stroke-dasharray="3 3"/></g>`;
+export function lobbySvg(monthIndex, mates) {
+  const [top, bottom, acc] = LOBBY_THEMES[((monthIndex % 4) + 4) % 4];
+  const xs = [160, 92, 228, 40];
+  let figs = figure(160, 1.15, '#168BFF', 'lobby-fig lobby-you');
+  for (let i = 1; i < 4; i++) figs += i <= mates ? figure(xs[i], 0.9, '#2B5FA8', `lobby-fig lobby-mate m${i}`) : (i < 3 ? slot(xs[i]) : '');
+  const sparks = [[30, 30], [70, 18], [250, 26], [290, 46], [205, 14], [120, 40]].map(([x, y], i) => `<circle class="lobby-spark s${i % 3}" cx="${x}" cy="${y}" r="1.6" fill="${acc}"/>`).join('');
+  return `<svg viewBox="0 0 320 170" role="img" aria-label="Lobby: you${mates ? ` and ${mates} squad mate${mates > 1 ? 's' : ''}` : ', squad slots open'}" preserveAspectRatio="xMidYMid slice">` +
+    `<defs><linearGradient id="lobbySky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${top}"/><stop offset="1" stop-color="${bottom}"/></linearGradient></defs>` +
+    `<rect width="320" height="170" fill="url(#lobbySky)"/>${sparks}` +
+    `<path d="M0 120 L60 96 L110 112 L170 88 L230 108 L280 92 L320 104 L320 170 L0 170 Z" fill="${bottom}" opacity=".7"/>` +
+    `<ellipse cx="160" cy="152" rx="150" ry="14" fill="${acc}" opacity=".18"/><ellipse cx="160" cy="151" rx="44" ry="7" fill="${acc}" opacity=".45"/>${figs}</svg>`;
+}
 
 const divLabel = (d) => (DIVISIONS[d] && DIVISIONS[d].label) || `Division ${d}`;
 const signed = (n) => (n > 0 ? `+${n}` : String(n));
@@ -59,6 +101,9 @@ export async function CareerHubPage({ api, params = [] }) {
   // UI-only choices (not saved until confirmed)
   let routine = { activity: 'training', sessionId: 'aim', hours: 8 };
   let pendingFocus = null, pendingPartner, jobHours = 8, monthStart = null, pickDay = null;
+  // Build B UI state: real pros + Tournament History (loaded in the background), spot pick, tournament draft
+  const extras = { pros: null, prosStatus: 'loading', history: null };
+  let spotSel = null, tdraft = null, navOpen = false;
 
   const fail = (e) => {
     if (e && e.code === 'STALE') { toast('This career changed in another tab. Reloaded the latest save.'); return load(); }
@@ -79,6 +124,14 @@ export async function CareerHubPage({ api, params = [] }) {
     clear(root); root.appendChild(Skeleton({ lines: 4 }));
     try { view = await api.getCareer(id); } catch (e) { view = null; if (!(e && e.status === 404)) { clear(root); root.appendChild(ErrorState({ title: 'Could not load this career', body: (e && e.message) || '', onRetry: load })); return; } }
     draw();
+    loadExtras();
+  }
+  async function loadExtras() {
+    try { const d = api.dataset ? await api.dataset() : null; const list = (d && Array.isArray(d.players)) ? d.players : [];
+      extras.pros = list.map((x) => ({ id: x.id, handle: x.handle, region: x.region || null, ovr: x.ovr != null ? x.ovr : null })).filter((x) => x.id && x.handle);
+      extras.prosStatus = extras.pros.length ? 'ok' : 'missing'; } catch { extras.pros = []; extras.prosStatus = 'missing'; }
+    try { const hi = api.getHistory ? await api.getHistory() : null; extras.history = (hi && Array.isArray(hi.tournaments)) ? hi.tournaments : []; } catch { extras.history = []; }
+    if (view && !busy) draw();
   }
 
   function draw() {
@@ -90,11 +143,83 @@ export async function CareerHubPage({ api, params = [] }) {
     }
     const s = view.state, p = s.player;
     root.appendChild(header(s, p));
-    const links = (cls) => HUB_TABS.map((t) => h(cls, { href: `#/career/${id}${t.id ? '/' + t.id : ''}`, 'aria-current': t.id === tab ? 'page' : null }, icon(t.icon), h('span', t.label)));
-    root.appendChild(h('nav.subnav.hub-tabs', { 'aria-label': 'Career sections' }, links('a.subnav-link')));
+    root.appendChild(hubNav());
     const body = { '': centre, training, calendar, club, store, career }[tab](s, p);
-    root.appendChild(h('div.hub-body', { 'aria-busy': busy ? 'true' : 'false' }, body));
-    root.appendChild(h('nav.hub-bottom', { 'aria-label': 'Career sections (bottom)' }, links('a.hub-bottom-link')));
+    if (tab === '') root.appendChild(overview(s, p, body));
+    else root.appendChild(h('div.hub-body', { 'aria-busy': busy ? 'true' : 'false' }, body));
+  }
+
+  // Career nav: a plain link row from tablet up; on phones it collapses behind one toggle.
+  function hubNav() {
+    const cur = HUB_TABS.find((t) => t.id === tab) || HUB_TABS[0];
+    const links = HUB_TABS.map((t) => h('a.subnav-link', { href: `#/career/${id}${t.id ? '/' + t.id : ''}`, 'aria-current': t.id === tab ? 'page' : null }, icon(t.icon), h('span', t.label)));
+    return h('nav.hub-nav', { class: navOpen ? 'open' : null, 'aria-label': 'Career sections' },
+      h('button.hub-nav-toggle', { type: 'button', 'aria-expanded': navOpen ? 'true' : 'false', 'aria-controls': 'hub-nav-links', on: { click: () => { navOpen = !navOpen; draw(); } } },
+        icon(MENU_ICON), h('span', cur.label), h('span.sr', navOpen ? ' (close menu)' : ' (open menu)')),
+      h('div.subnav.hub-tabs', { id: 'hub-nav-links' }, links));
+  }
+
+  // ---------- Career Hub overview (Build H) ----------
+  function overview(s, p, centreBody) {
+    return h('div.hub2', { 'aria-busy': busy ? 'true' : 'false' },
+      h('div.hub2-main', calendarStrip(s), lobby(s, p), seasonTotals(s, p), h('div.hub-body', centreBody)),
+      sidebar(s, p));
+  }
+
+  function calendarStrip(s) {
+    const evs = (s.calendar || []).slice().sort((a, b) => a.day - b.day);
+    const from = evs.findIndex((e) => e.day >= s.day - 2);
+    const shown = from < 0 ? [] : evs.slice(from, from + 14);
+    const real = extras.history == null ? null : historyEventsFor(extras.history, s.year).length;
+    const tag = (e) => e.day === s.day ? 'Today' : (e.status === 'done' || e.day < s.day) ? 'Done' : e.registered ? 'Registered' : 'Open';
+    return h('section.hub-sec.hub-cal', { 'aria-label': 'Tournament calendar' },
+      h('div.hub-sec-head', h('h2.hub-h', 'Tournament calendar'), LinkButton('Full calendar', `#/career/${id}/calendar`, 'ghost')),
+      shown.length
+        ? h('ol.cal-strip', { tabindex: '0', 'aria-label': 'Upcoming tournaments, scrolls sideways' }, shown.map((e) => h('li.cal-chip', { class: tag(e).toLowerCase() },
+          h('span.cal-chip-day', dayLabel(s, e.day)), h('b.cal-chip-name', e.name), h('span.cal-chip-meta', `${typeName(e.type)} · ${e.teams} teams`), h('span.cal-chip-tag', tag(e)))))
+        : h('p.nodata', 'No events left this season.'),
+      h('p.how', real == null ? 'Loading the real tournament archive…'
+        : real ? `Career events are simulated. ${real} real ${s.year} tournament${real > 1 ? 's are' : ' is'} in the archive (open Calendar).`
+          : `Career events are simulated. No verified real ${s.year} tournaments in the archive yet.`));
+  }
+
+  function lobby(s, p) {
+    const mates = ((s.squad && s.squad.members) || []).slice(0, 3);
+    const month = Math.floor(Math.max(0, (s.day || 1) - 1) / MONTH_DAYS);
+    return h('section.hub-sec.lobby', { 'aria-label': 'Lobby' },
+      h('div.lobby-stage', { svg: lobbySvg(month, mates.length) }),
+      h('div.lobby-cap', Portrait({ handle: p.nickname, portrait: p.portrait || null, size: 'md' }),
+        h('div.lobby-who', h('b', p.displayName || p.nickname), h('span.how', `${dayLabel(s)} (${s.year}) · ${mates.length ? 'Squad: ' + mates.map((m) => m.handle).join(', ') : 'Solo, squad slots open'}`))));
+  }
+
+  function seasonTotals(s, p) {
+    const rs = (s.results || []).filter((r) => s.season == null || r.season == null || r.season === s.season);
+    const best = rs.reduce((b, r) => (r.rank && (b == null || r.rank < b.rank) ? r : b), null);
+    const elims = rs.reduce((a, r) => a + (Number(r.personalElims) || 0), 0);
+    const t = (l, v) => h('div.hub-total', h('span.hub-total-l', l), h('b', String(v)));
+    return h('section.hub-sec.hub-totals', { 'aria-label': 'Season so far' },
+      t('Events played', rs.length), t('Best finish', best ? `${ordinal(best.rank)} of ${best.teams}` : '—'), t('Personal elims', elims), t('Followers', fmtNum(p.followers || 0)));
+  }
+
+  function sidebar(s, p) {
+    const notes = ((s.life && s.life.notifications) || []).slice(-4).reverse();
+    const mates = (s.squad && s.squad.members) || [];
+    const rs = (s.results || []).filter((r) => s.season == null || r.season == null || r.season === s.season).slice(-5).reverse();
+    const up = upcomingEvents(s, 3);
+    const sec = (title, action, ...kids) => h('section.hub-side-sec', h('div.hub-sec-head', h('h2.hub-h', title), action || null), ...kids);
+    return h('aside.hub-side', { 'aria-label': 'Career sidebar' },
+      sec('Social', null,
+        notes.length ? h('ul.plain.notes', notes.map((n) => h('li', h('span.how', `${dayLabel(s, n.day)} `), n.text))) : h('p.nodata', 'No career notifications yet.'),
+        h('p.how', 'Social feeds are not built yet. These are your own career updates.')),
+      sec('Messages', null, h('p.nodata', 'No messages. Direct messages are not built yet.')),
+      sec('Roster', LinkButton('Club', `#/career/${id}/club`, 'ghost'),
+        h('ul.plain.notes', h('li', h('b', p.nickname), h('span.how', ' · you')),
+          mates.map((m) => h('li', h('b', m.handle), h('span.how', [m.region, m.ovr != null ? ` · OVR ${m.ovr}` : null].filter(Boolean).join(''))))),
+        mates.length ? null : h('p.how', 'No teammates yet.')),
+      sec('Season results', LinkButton('History', `#/career/${id}/career`, 'ghost'),
+        rs.length ? h('ul.plain.notes', rs.map((r) => h('li', h('b', `${ordinal(r.rank)} of ${r.teams}`), ' ', r.name, h('span.how', ` · ${r.points} pts`)))) : h('p.nodata', 'No results yet this season.')),
+      sec('Events', LinkButton('Calendar', `#/career/${id}/calendar`, 'ghost'),
+        up.length ? h('ul.plain.notes', up.map((e) => h('li', h('b', e.name), h('span.how', ` · ${dayLabel(s, e.day)}${e.registered ? ' · registered' : ''}`)))) : h('p.nodata', 'No events left this season.')));
   }
 
   function header(s, p) {
@@ -103,16 +228,23 @@ export async function CareerHubPage({ api, params = [] }) {
     const recent = ((s.life && s.life.notifications) || []).filter((n) => n.day >= s.day - 1);
     const social = (name) => { const c = recent.filter((n) => (SOCIAL_KIND[name] || []).includes(n.kind)).length;
       return h('span.hub-social', { title: `${name}: ${c} new` }, name, c ? h('span.hub-dot', String(c)) : null); };
+    const c = confidenceOf(s);
+    const stat = (l, v, note, cls) => h('div.hub-stat', { class: cls || null }, h('dt', l), h('dd.hub-stat-v', String(v)), h('dd.hub-stat-note', note));
     return h('header.dzh-panel.hub-head',
-      Portrait({ handle: p.nickname, portrait: p.portrait || null, size: 'lg' }),
-      h('div.hub-id',
-        h('h1', p.displayName || p.nickname, ' ', h('span.hub-online', { class: online ? 'on' : 'off' }, online ? 'Online' : 'Offline'), ' ', Badge('simulated')),
-        h('p.page-sub', [p.age ? `Age ${p.age}` : null, p.country || p.nationality, p.region, divLabel(p.division), `${dayLabel(s)} (${s.year})`].filter(Boolean).join(' · ')),
-        h('div.hub-chips',
-          chip('OVR', ovr), chip('Energy', Math.round(p.energy)), chip('Balance', fmtMoney(p.balance)), chip('Form', signed(Math.round((p.form || 0) * 10) / 10)),
-          chip('Rep', p.reputation || 0), chip('Morale', Math.round(p.morale ?? 60)), chip('Followers', fmtNum(p.followers || 0))),
-        h('div.hub-socials', { 'aria-label': 'Socials (new notifications)' }, SOCIALS.map(social))),
-      h('div.page-actions', LinkButton('All careers', '#/career', 'ghost')));
+      h('div.hub-idrow',
+        Portrait({ handle: p.nickname, portrait: p.portrait || null, size: 'lg' }),
+        h('div.hub-id',
+          h('h1', p.displayName || p.nickname, ' ', h('span.hub-online', { class: online ? 'on' : 'off' }, online ? 'Online' : 'Offline'), ' ', Badge('simulated')),
+          h('p.page-sub', [p.age ? `Age ${p.age}` : null, p.country || p.nationality, p.region, divLabel(p.division), `${dayLabel(s)} (${s.year})`].filter(Boolean).join(' · '))),
+        h('div.page-actions', LinkButton('All careers', '#/career', 'ghost'))),
+      h('dl.hub-stats', { 'aria-label': 'Career stats' },
+        stat('Balance', fmtMoney(p.balance), 'Events, streams, job'),
+        stat('V-Bucks', '—', 'Not unlocked yet', 'empty'),
+        stat('Form', signed(Math.round((p.form || 0) * 10) / 10), 'Range -10 to +10'),
+        stat('Confidence', c.value, c.sample ? `Last ${c.sample} result${c.sample > 1 ? 's' : ''}, morale, form` : 'Morale and form, no results yet'),
+        stat('Reputation', p.reputation || 0, divLabel(p.division))),
+      h('div.hub-chips', chip('OVR', ovr), chip('Energy', Math.round(p.energy)), chip('Morale', Math.round(p.morale ?? 60)), chip('Followers', fmtNum(p.followers || 0))),
+      h('div.hub-socials', { 'aria-label': 'Socials (new notifications)' }, SOCIALS.map(social)));
   }
   const chip = (l, v) => h('span.chip', h('span.chip-l', l), h('b', String(v)));
   const label = (k) => (ATTRIBUTES.find((a) => a.key === k) || { label: k }).label;
@@ -304,12 +436,52 @@ export async function CareerHubPage({ api, params = [] }) {
       Card({ title: 'Notifications', kicker: `${notes.length} latest` },
         notes.length ? h('ul.plain.notes', notes.map((n) => h('li', h('a', { href: `#/career/${id}${n.tab && n.tab !== 'centre' ? '/' + n.tab : ''}` }, h('span.how', `${dayLabel(s, n.day)} `), n.text))))
           : h('p.nodata', 'Nothing yet. Things that happen in your career show up here.')),
-      calendarTable(s));
+      calendarTable(s), hostCard(s), realHistory(s));
+  }
+  function evBadge(e) {
+    if (e.type !== 'custom') return '';
+    if (e.image && e.image.dataUrl) return h('img.ev-badge-img', { src: e.image.dataUrl, alt: '', width: '28', height: '28' });
+    const b = e.badge || {}; return h('span.ev-badge', { style: { background: b.color || BADGE_COLORS[0] }, 'aria-hidden': 'true' }, b.initials || '?');
+  }
+  const chips = (label, values, cur, fmt, set) => h('div.field', h('span.field-l', label), h('div.chip-row', { role: 'group', 'aria-label': label },
+    values.map((v) => h('button.chip-btn', { type: 'button', 'aria-pressed': v === cur ? 'true' : 'false', on: { click: () => { set(v); draw(); } } }, fmt(v)))));
+  function hostCard(s) {
+    const seasonEnd = s.season * SEASON.days - 1; const minDay = s.day + MY_TOURNEY.minLead;
+    if (!tdraft) tdraft = { name: '', day: Math.min(seasonEnd, minDay), teams: 30, games: 4, color: BADGE_COLORS[0], image: null };
+    const mine = myTournaments(s).filter((e) => e.season === undefined || e.season === s.season);
+    const canHost = minDay <= seasonEnd;
+    const create = () => act(() => api.careerTournament(id, { action: 'create', ...tdraft, version: view.version }).then((r) => { tdraft = null; toast('Your tournament is on the calendar.'); return r; }));
+    return Card({ title: 'Your Tournament', kicker: 'Host a small event. No prize money, no CR, just practice and bragging rights.' },
+      canHost ? h('div.stack',
+        TextField({ label: 'Tournament name', value: tdraft.name, maxLength: MY_TOURNEY.nameMax, placeholder: 'e.g. Friday Night Cup', onInput: (v) => { tdraft.name = v; } }),
+        Stepper({ label: 'Day', value: tdraft.day, min: minDay, max: seasonEnd, onChange: (v) => { tdraft.day = v; draw(); }, hint: dayLabel(s, tdraft.day) }),
+        chips('Lobby size', MY_TOURNEY.teams, tdraft.teams, (v) => `${v} teams`, (v) => { tdraft.teams = v; }),
+        chips('Games', MY_TOURNEY.games, tdraft.games, String, (v) => { tdraft.games = v; }),
+        h('div.field', h('span.field-l', 'Badge colour'), h('div.chip-row', { role: 'group', 'aria-label': 'Badge colour' }, BADGE_COLORS.map((c) =>
+          h('button.swatch', { type: 'button', style: { background: c }, 'aria-label': `Colour ${c}`, 'aria-pressed': c === tdraft.color ? 'true' : 'false', on: { click: () => { tdraft.color = c; draw(); } } })))),
+        h('div.field', h('span.field-l', 'Logo (optional)'), h('div.btn-row',
+          evBadge({ type: 'custom', image: tdraft.image, badge: { color: tdraft.color, initials: (tdraft.name || '?').trim().slice(0, 2).toUpperCase() || '?' } }),
+          pickerButton(async (f) => { const r = await readImageFile(f); if (r.error) toast(r.error); else { tdraft.image = r.image; draw(); } }),
+          tdraft.image ? Button('Remove logo', () => { tdraft.image = null; draw(); }, 'ghost') : null)),
+        h('div.btn-row', Button('Create tournament', create, 'primary', { disabled: busy })))
+        : h('p.nodata', 'The season ends too soon to host. Try again next season.'),
+      mine.length ? h('ul.ev-list', mine.map((e) => h('li.ev', h('div.btn-row', evBadge(e), h('div', h('b', e.name), h('p.how', `${dayLabel(s, e.day)} · ${e.teams} teams · ${e.games} games`))),
+        e.status === 'done' ? Badge('neutral', 'Played') : e.day > s.day ? ConfirmButton('Cancel', () => act(() => api.careerTournament(id, { action: 'cancel', eventId: e.id, version: view.version }))) : Badge('neutral', 'Today')))) : null);
+  }
+  function realHistory(s) {
+    const list = extras.history == null ? null : historyEventsFor(extras.history, s.year);
+    return Card({ title: `Real tournaments in ${s.year}`, kicker: 'From Tournament History. For reference only: your career does not replay them.' },
+      list == null ? h('p.nodata', 'Loading Tournament History…')
+        : list.length ? h('ul.ev-list', list.map((t) => h('li.ev', h('div.btn-row', TournamentLogo({ tournament: t, image: tournamentImageFor(t.id), size: 'sm' }),
+            h('div', h('b', t.name), h('p.how', [t.startDate ? (t.endDate && t.endDate !== t.startDate ? `${t.startDate} to ${t.endDate}` : t.startDate) : 'Dates not verified', t.mode].filter(Boolean).join(' · ')))),
+            LinkButton('Details', `#/history/${encodeURIComponent(t.id)}`, 'ghost'))))
+        : EmptyState({ title: 'No verified tournaments for this year yet', body: 'Tournament History only lists researched, sourced events. Nothing is made up.', action: LinkButton('Open Tournament History', '#/history', 'ghost') }));
   }
   function calendarTable(s) {
     const events = s.calendar.filter((e) => e.season === undefined || e.season === s.season);
     return Card({ title: `Season ${s.season} calendar`, kicker: `${dayLabel(s)} today` },
       Table({ compact: true, caption: 'Season events', columns: [
+        { key: 'logo', label: '', render: (e) => evBadge(e) },
         { key: 'day', label: 'Day', render: (e) => dayLabel(s, e.day) },
         { key: 'name', label: 'Event' },
         { key: 'type', label: 'Type', render: (e) => typeName(e.type) },
@@ -324,11 +496,58 @@ export async function CareerHubPage({ api, params = [] }) {
   }
 
   // ---------- Club / Store (next build) ----------
-  function club() { return Card({ title: 'Club', kicker: 'Unlocks in the next build' }, h('p', 'Teams, contracts and staff are not built yet. Events fill your squad automatically for now.')); }
+  function club(s, p) { return h('div.hub-grid', squadCard(s, p), spotCard(s, p)); }
+  function squadCard(s) {
+    const q = s.squad || { members: [], invites: [] }; const members = q.members || []; const invites = (q.invites || []).filter((i) => i.expires >= s.day);
+    const sq = (body) => act(() => api.careerSquad(id, { ...body, version: view.version }));
+    const ask = () => act(async () => { const r = await api.careerSquad(id, { action: 'invites', pros: extras.pros, version: view.version });
+      toast(r.empty ? 'No pro data loaded yet.' : r.added ? `${r.added} new squad request${r.added > 1 ? 's' : ''}.` : 'No new requests this week. Keep playing and growing.'); return r; });
+    const noData = extras.prosStatus === 'missing';
+    return Card({ title: 'Squad', kicker: `Up to ${SQUAD_MAX} teammates for duos and trios` },
+      members.length ? h('ul.ev-list', members.map((m) => h('li.ev.squad-mate', h('div', h('b', m.handle), h('p.how', [m.region, m.ovr != null ? `OVR ${m.ovr}` : null, `since ${dayLabel(s, m.since)}`].filter(Boolean).join(' · '))),
+        ConfirmButton('Leave', () => sq({ action: 'leave', proId: m.proId })))))
+        : h('p.nodata', 'No teammates yet. Team events fill the empty slots with unnamed teammates.'),
+      h('p.kicker', 'Requests'),
+      invites.length ? h('ul.ev-list', invites.map((i) => h('li.ev', h('div', h('b', i.handle), h('p.how', [i.region, i.ovr != null ? `OVR ${i.ovr}` : null, i.format, `open until ${dayLabel(s, i.expires)}`].filter(Boolean).join(' · '))),
+        h('div.btn-row', Button('Accept', () => sq({ action: 'accept', inviteId: i.id }), 'secondary', { disabled: busy }), Button('Decline', () => sq({ action: 'decline', inviteId: i.id }), 'ghost', { disabled: busy })))))
+        : noData ? EmptyState({ title: 'No pro data yet', body: 'Squad requests only come from real pros in the researched dataset, which is not loaded yet. No made-up players.' })
+          : h('p.nodata', extras.prosStatus === 'loading' ? 'Loading pros…' : 'No requests right now.'),
+      noData || extras.prosStatus === 'loading' ? null : h('div.btn-row', Button('Check for requests', ask, 'ghost', { disabled: busy })));
+  }
+  function spotCard(s, p) {
+    const m = mapFor(s.year); const sp = (s.spots && s.spots.mapId === m.id) ? s.spots : { owned: null, log: [], lastContestDay: null };
+    const owned = m.spots.find((x) => x.id === sp.owned) || null;
+    const sel = m.spots.find((x) => x.id === spotSel) || null;
+    const nextDay = sp.lastContestDay != null ? sp.lastContestDay + CONTEST_COOLDOWN : null;
+    const heatTxt = ['Empty', 'Quiet', 'Contested', 'Hot drop'];
+    return Card({ title: 'Your Spot', kicker: `${m.name} · ${owned ? 'You own ' + owned.name : 'No spot claimed'}` },
+      h('div.spot-map', { role: 'group', 'aria-label': `${m.name} landing spots (schematic)` }, m.spots.map((x) => { const heat = heatOf(s, x.id);
+        return h('button.spot-dot', { type: 'button', class: [x.id === sp.owned ? 'owned' : '', `heat-${heat}`, x.id === spotSel ? 'sel' : ''].filter(Boolean).join(' '),
+          style: { left: `${x.x}%`, top: `${x.y}%` }, 'aria-pressed': x.id === spotSel ? 'true' : 'false', 'aria-label': `${x.name}: ${heatTxt[heat]}${x.id === sp.owned ? ', your spot' : ''}`,
+          on: { click: () => { spotSel = x.id; draw(); } } }, h('span.spot-name', x.name)); })),
+      h('p.how', 'Schematic board, not a real map image. Named spots are real locations of that chapter.'),
+      sel ? h('div.stack', h('p', h('b', sel.name), ` · ${heatTxt[heatOf(s, sel.id)]}`),
+        sel.id === sp.owned ? h('div.btn-row', Badge('neutral', 'Your spot'), ConfirmButton('Release spot', () => act(() => api.careerSpots(id, { action: 'release', version: view.version }))))
+          : nextDay != null && s.day < nextDay ? h('p.how', `You can contest again ${dayLabel(s, nextDay)}.`)
+            : h('div.btn-row', Button(owned ? 'Contest this spot (drops yours if you win)' : 'Claim this spot', () => act(async () => { const r = await api.careerSpots(id, { action: 'contest', spotId: sel.id, version: view.version }); toast(r.won ? `${sel.name} is yours.` : `Lost the fight for ${sel.name}. Try again in ${CONTEST_COOLDOWN} days.`); return r; }), 'secondary', { disabled: busy })))
+        : h('p.nodata', 'Tap a spot on the board to see it.'),
+      (sp.log || []).length ? h('ul.plain.notes', sp.log.slice(0, 6).map((l) => h('li', h('span.how', `${dayLabel(s, l.day)} `), `${l.won ? 'Won' : 'Lost'} ${l.name} (${l.chance}% chance)`))) : null);
+  }
   function store() { return Card({ title: 'Store', kicker: 'Unlocks in the next build' }, h('p', 'Gear and upgrades are not built yet. Your balance keeps growing from events, streams and your job.')); }
 
   // ---------- Career (stats + history) ----------
-  function career(s, p) { return h('div.stack', stats(s, p), history(s)); }
+  function career(s, p) { return h('div.stack', stats(s, p), settingsCard(s, p), history(s)); }
+  function settingsCard(s, p) {
+    const save = (body) => act(() => api.updateCareerProfile(id, { ...body, version: view.version }));
+    const g = p.growthDifficulty || 'normal', t = p.tournamentDifficulty || 'normal', ping = !!p.pingAgeBonus;
+    return Card({ title: 'Difficulty & settings', kicker: 'Change any time. Past results stay as they are.' },
+      chips('Growth', Object.keys(GROWTH_DIFFICULTIES), g, (k) => GROWTH_DIFFICULTIES[k].label, (k) => { if (k !== g) save({ growthDifficulty: k }); }),
+      h('p.how', GROWTH_DIFFICULTIES[g].blurb),
+      chips('Tournaments', Object.keys(TOURNAMENT_DIFFICULTIES), t, (k) => TOURNAMENT_DIFFICULTIES[k].label, (k) => { if (k !== t) save({ tournamentDifficulty: k }); }),
+      h('p.how', TOURNAMENT_DIFFICULTIES[t].blurb),
+      h('div.field', h('span.field-l', 'Ping and age realism'), h('button.chip-btn', { type: 'button', 'aria-pressed': ping ? 'true' : 'false', on: { click: () => save({ pingAgeBonus: !ping }) } }, ping ? 'On' : 'Off')),
+      p.custom ? h('p.how', 'Custom stats career: not eligible for leaderboards.') : null);
+  }
 
   function stats(s, p) {
     const st = s.stats || {};

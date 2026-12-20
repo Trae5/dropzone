@@ -3,9 +3,11 @@ import { h, clear, isPreview } from '../components/dom.js';
 import { Card, Badge, Button, LinkButton, TextField, ChoiceField, PageHead, ErrorState, Skeleton, toast } from '../components/ui.js';
 import { Stepper, FieldError, Progress } from '../components/controls.js';
 import { Portrait } from '../components/portrait.js';
-import { STEPS, IMAGE_RULES, newDraftData, validateStep, validateAll, normalizeNickname, ovrOf, budgetFor, attrSum, potentialRange,
+import { STEPS, IMAGE_RULES, newDraftData, validateStep, validateAll, normalizeNickname, ovrOf, potentialRange, potentialKey,
+  startDivisionOf, baseStatFor, startingAttributes, tweakPointsLeft, canTweak, applyTweak, migrateDraft,
   BACKGROUNDS, COUNTRIES, MODES, PLATFORMS, DEVICE_PANELS, pingFor, GOALS, validateImage } from '../engine/creation.js';
-import { ATTRIBUTES, ATTR_KEYS, DIFFICULTIES, CAREER_TYPES, DEV_SPEEDS, ROLES, DEVICES, PLAYSTYLES, FORMATS, REGIONS } from '../engine/config.js';
+import { ATTRIBUTES, ATTR_KEYS, DIFFICULTIES, CAREER_TYPES, DEV_SPEEDS, BASE_STATS_BY_DIVISION, DIVISION_BLURBS, TWEAK, CUSTOM_STATS,
+  GROWTH_DIFFICULTIES, TOURNAMENT_DIFFICULTIES, ROLES, DEVICES, PLAYSTYLES, FORMATS, REGIONS } from '../engine/config.js';
 import { YEAR_RANGE, eraFor } from '../engine/eras.js';
 import { newCreationId } from '../data/career_service.js';
 
@@ -45,7 +47,7 @@ export function PicturePicker({ name, portrait, onChange }) {
   zone.addEventListener('drop', (e) => { e.preventDefault(); zone.classList.remove('pic-hot'); const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; if (f) take(f); });
   return h('div.field', h('span.field-l', 'Profile picture (optional)'), zone, err.el);
 }
-function pickerButton(take) {
+export function pickerButton(take) {
   if (isPreview()) return h('span.how', 'Drag a picture onto the box. The upload button works on the full site.');
   const tag = 'in' + 'put';
   const file = document.createElement(tag);
@@ -68,12 +70,15 @@ export async function CareerWizardPage({ api }) {
   const st = {
     creationId: (draft && draft.creationId) || newCreationId(),
     step: Math.max(0, Math.min(STEPS.length - 1, Number(draft && draft.step) || 0)),
-    data: Object.assign(newDraftData(year), (draft && draft.data) || {}),
+    data: migrateDraft(Object.assign(newDraftData(year), (draft && draft.data) || {})),
     errors: {}, busy: false, resumed: !!draft,
   };
   const ctx = { takenNicknames: (careers || []).map((c) => normalizeNickname(c.nickname)), eras };
   const d = st.data;
   const set = (k, v) => { d[k] = v; };
+  // Keep d.attributes in step with the division base + tweaks (custom stats keep their own values).
+  const syncAttrs = () => { if (!d.customStats) d.attributes = startingAttributes(d); };
+  syncAttrs();
 
   const save = async () => {
     try {
@@ -129,13 +134,16 @@ export async function CareerWizardPage({ api }) {
     ],
     type: () => [
       h('div.type-grid', { role: 'radiogroup', 'aria-label': 'Career type' }, Object.entries(CAREER_TYPES).map(([id, t]) =>
-        h('button.type-card', { type: 'button', role: 'radio', 'aria-checked': String(d.careerType === id), on: { click: () => { set('careerType', id); if (id !== 'custom') set('startDivision', t.division); draw(); } } },
+        h('button.type-card', { type: 'button', role: 'radio', 'aria-checked': String(d.careerType === id), on: { click: () => { set('careerType', id); if (id !== 'custom') set('startDivision', t.division); syncAttrs(); draw(); } } },
           h('strong', t.label), h('span', t.blurb),
           h('span.type-meta', `${t.division ? 'Division ' + t.division : 'Division of your choice'} · $${t.balance.toLocaleString('en-US')} · ${t.followers.toLocaleString('en-US')} followers`)))),
       err('careerType'),
-      d.careerType === 'custom' ? wrap(ChoiceField({ label: 'Starting division', options: [5, 4, 3].map((n) => ({ value: n, label: 'Division ' + n })), value: Number(d.startDivision) || 5, onChange: (v) => set('startDivision', v) }), 'startDivision') : null,
-      wrap(ChoiceField({ label: 'Difficulty', options: objOpts(DIFFICULTIES), value: d.difficulty, onChange: (v) => { set('difficulty', v); draw(); } }), 'difficulty'),
-      h('p.how', (DIFFICULTIES[d.difficulty] || {}).blurb || ''),
+      d.careerType === 'custom' ? wrap(ChoiceField({ label: 'Starting division', options: [5, 4, 3, 2, 1].map((n) => ({ value: n, label: `Division ${n}: ${DIVISION_BLURBS[n]}` })), value: Number(d.startDivision) || 5, onChange: (v) => { set('startDivision', Number(v)); syncAttrs(); draw(); } }), 'startDivision') : null,
+      h('p.how', `Every attribute starts at ${baseStatFor(d)} in Division ${startDivisionOf(d)} (${DIVISION_BLURBS[startDivisionOf(d)]}). You tweak them on the Development step.`),
+      wrap(ChoiceField({ label: 'Growth difficulty', options: objOpts(GROWTH_DIFFICULTIES), value: d.growthDifficulty, onChange: (v) => { set('growthDifficulty', v); draw(); } }), 'growthDifficulty'),
+      h('p.how', (GROWTH_DIFFICULTIES[d.growthDifficulty] || {}).blurb || ''),
+      wrap(ChoiceField({ label: 'Tournament difficulty', options: objOpts(TOURNAMENT_DIFFICULTIES), value: d.tournamentDifficulty, onChange: (v) => { set('tournamentDifficulty', v); draw(); } }), 'tournamentDifficulty'),
+      h('p.how', (TOURNAMENT_DIFFICULTIES[d.tournamentDifficulty] || {}).blurb || ''),
     ],
     device: () => {
       const panel = DEVICE_PANELS[d.device] || [];
@@ -160,6 +168,8 @@ export async function CareerWizardPage({ api }) {
         wrap(ChoiceField({ label: 'Region', options: regionOpts, value: d.region, onChange: (v) => { set('region', v); draw(); } }), 'region'),
         wrap(ChoiceField({ label: 'Secondary region (optional)', options: [{ value: '', label: 'None' }, ...regionOpts.filter((o) => o.value !== d.region)], value: d.secondaryRegion, onChange: (v) => set('secondaryRegion', v) }), 'secondaryRegion'),
         wrap(Stepper({ label: 'Ping (ms, optional)', value: d.ping, min: 1, max: 300, big: 10, allowNull: true, hint: `Typical for ${REGIONS[d.region] || 'this region'}: about ${pingFor(d.region)} ms.`, onChange: (v) => set('ping', v) }), 'ping'),
+        ChoiceField({ label: 'Ping and age affect my rating', options: [{ value: 'off', label: 'Off (default)' }, { value: 'on', label: 'On' }], value: d.pingAgeBonus ? 'on' : 'off', onChange: (v) => { set('pingAgeBonus', v === 'on'); draw(); } }),
+        h('p.how', d.pingAgeBonus ? 'On: low ping and being 16 to 24 give a small boost; high ping costs a little.' : 'Off: ping and age never change your match rating.'),
         wrap(ChoiceField({ label: 'Main format', options: Object.keys(FORMATS).map((k) => ({ value: k, label: k[0].toUpperCase() + k.slice(1) })), value: d.format, onChange: (v) => { set('format', v); if (v === 'solo') set('role', 'Solo'); else if (d.role === 'Solo') set('role', 'Flex'); } }), 'format'),
         wrap(ChoiceField({ label: 'Game mode', options: objOpts(MODES), value: d.mode || 'build', onChange: (v) => set('mode', v) }), 'mode'),
         wrap(ChoiceField({ label: 'Season goal', options: objOpts(GOALS), value: d.goal, onChange: (v) => set('goal', v) }), 'goal'),
@@ -171,22 +181,36 @@ export async function CareerWizardPage({ api }) {
       wrap(ChoiceField({ label: 'Role', options: ROLES.filter((r) => (d.format === 'solo' ? r === 'Solo' : r !== 'Solo')).map((r) => ({ value: r, label: r })), value: d.role, onChange: (v) => set('role', v) }), 'role'),
     ],
     development: () => {
-      const diff = DIFFICULTIES[d.difficulty] || DIFFICULTIES.competitive;
-      const budget = budgetFor(d.difficulty, d.careerType);
-      const used = h('strong'); const ovr = h('strong'); const pot = h('span.how');
-      const refresh = () => {
-        used.textContent = budget == null ? `${attrSum(d.attributes)} points (no budget)` : `${attrSum(d.attributes)} / ${budget} points`;
-        used.className = budget != null && attrSum(d.attributes) > budget ? 'over' : '';
-        ovr.textContent = String(Math.round(ovrOf(d.attributes)));
-        const [lo, hi] = potentialRange(d.difficulty, d.attributes); pot.textContent = `Potential range now: ${lo} to ${hi}.`;
-      };
-      refresh();
-      return [
-        h('div.budget-bar', h('span', 'Points used: ', used), h('span', 'OVR ', ovr)), err('budget'),
-        ATTRIBUTES.map((a) => wrap(Stepper({ label: a.label, value: d.attributes[a.key], min: diff.min, max: diff.max, big: 5, hint: a.hint, onChange: (v) => { d.attributes[a.key] = v; refresh(); } }), a.key)),
-        wrap(Stepper({ label: 'Potential (max OVR you can grow to)', value: d.potential, min: diff.potential[0], max: diff.potential[1], onChange: (v) => set('potential', v) }), 'potential'), pot,
-        wrap(ChoiceField({ label: 'Development speed', options: objOpts(DEV_SPEEDS), value: d.devSpeed, onChange: (v) => set('devSpeed', v) }), 'devSpeed'),
-      ];
+      const a = startingAttributes(d); const base = baseStatFor(d);
+      const [lo, hi] = potentialRange(potentialKey(d), a);
+      const modeChoice = ChoiceField({ label: 'Stat mode', options: [{ value: 'tweak', label: `Division base + ${TWEAK.points} points` }, { value: 'custom', label: 'Custom stats up to 99' }],
+        value: d.customStats ? 'custom' : 'tweak', onChange: (v) => { if ((v === 'custom') !== !!d.customStats) { if (v === 'custom') d.attributes = startingAttributes(d); set('customStats', v === 'custom'); syncAttrs(); draw(); } } });
+      const pot = wrap(Stepper({ label: 'Potential (max OVR you can grow to)', value: Math.min(hi, Math.max(lo, Number(d.potential) || lo)), min: lo, max: hi, onChange: (v) => set('potential', v) }), 'potential');
+      d.potential = Math.min(hi, Math.max(lo, Number(d.potential) || lo));
+      const speed = wrap(ChoiceField({ label: 'Development speed', options: objOpts(DEV_SPEEDS), value: d.devSpeed, onChange: (v) => set('devSpeed', v) }), 'devSpeed');
+      if (d.customStats) {
+        return [modeChoice,
+          h('div.note.custom-note', h('strong', 'Custom stats: '), `any value from ${CUSTOM_STATS.min} to ${CUSTOM_STATS.max}. This career is kept off leaderboards and earnings and tagged Custom.`),
+          h('div.budget-bar', h('span', 'OVR ', h('strong', String(Math.round(ovrOf(a)))))),
+          ATTRIBUTES.map((x) => wrap(Stepper({ label: x.label, value: Number(d.attributes[x.key]) || CUSTOM_STATS.min, min: CUSTOM_STATS.min, max: CUSTOM_STATS.max, big: 5, hint: x.hint, onChange: (v) => { d.attributes[x.key] = v; } }), x.key)),
+          pot, h('p.how', `Potential range: ${lo} to ${hi}. It updates when you go Back and Next.`), speed];
+      }
+      const left = tweakPointsLeft(d.tweaks);
+      const move = (k, dir) => { const t = applyTweak(d.tweaks, k, dir); if (!t) return; d.tweaks = t; syncAttrs(); draw(); };
+      return [modeChoice,
+        h('p.how', `Division ${startDivisionOf(d)} base: every attribute starts at ${base}. Spend exactly ${TWEAK.points} points; each attribute can move up to ${TWEAK.maxDelta} from the base. Taking a point off gives it back.`),
+        h('div.budget-bar', { 'aria-live': 'polite' }, h('span', 'Points left: ', h('strong', { class: left < 0 ? 'over' : null }, `${left} / ${TWEAK.points}`)), h('span', 'OVR ', h('strong', String(Math.round(ovrOf(a)))))),
+        err('budget'),
+        h('div.tweak-list', ATTRIBUTES.map((x) => {
+          const t = Number(d.tweaks[x.key]) || 0;
+          return h('div.tweak-row', { class: st.errors[x.key] ? 'has-err' : null },
+            h('span.tw-l', x.label, h('small.how', x.hint || '')),
+            Button('−', () => move(x.key, -1), 'ghost', { disabled: canTweak(d.tweaks, x.key, -1) ? null : true, 'aria-label': `Lower ${x.label}` }),
+            h('span.tw-v', { 'aria-label': `${x.label} ${base + t}` }, h('strong', String(base + t)), h('small', t === 0 ? ' base' : ` (${base} ${t > 0 ? '+' : '−'} ${Math.abs(t)})`)),
+            Button('+', () => move(x.key, 1), 'ghost', { disabled: canTweak(d.tweaks, x.key, 1) ? null : true, 'aria-label': `Raise ${x.label}` }),
+            err(x.key));
+        })),
+        pot, h('p.how', `Potential range now: ${lo} to ${hi}.`), speed];
     },
     review: () => {
       const row = (label, value, step) => h('div.rv-row', h('span.rv-l', label), h('span.rv-v', value == null || value === '' ? 'Not set' : String(value)),
@@ -196,14 +220,17 @@ export async function CareerWizardPage({ api }) {
         h('div.rv-head', Portrait({ handle: d.nickname || '?', portrait: d.portrait ? { url: d.portrait.dataUrl, source: 'user_upload' } : null, size: 'lg' }),
           h('div', h('strong.rv-name', d.nickname || 'No nickname'), d.displayName ? h('p.how', d.displayName) : null, Badge('simulated', 'Simulated'))),
         row('Nickname', d.nickname, 'identity'), row('Country', COUNTRY_NAMES[d.country] || '', 'identity'),
-        row('Career type', `${type.label || ''} · ${(DIFFICULTIES[d.difficulty] || {}).label || ''}`, 'type'),
-        row('Starting division', 'Division ' + (d.careerType === 'custom' ? d.startDivision : type.division), 'type'),
+        row('Career type', type.label || '', 'type'),
+        row('Starting division', 'Division ' + startDivisionOf(d), 'type'),
+        row('Difficulty', `Growth: ${(GROWTH_DIFFICULTIES[d.growthDifficulty] || {}).label || 'Normal'} · ${(TOURNAMENT_DIFFICULTIES[d.tournamentDifficulty] || {}).label || 'Normal lobbies'}`, 'type'),
+        row('Ping and age bonus', d.pingAgeBonus ? 'On' : 'Off', 'competitive'),
+        row('Stat mode', d.customStats ? 'Custom stats (off leaderboards and earnings)' : `Division base + ${TWEAK.points} points`, 'development'),
         row('Device', (DEVICES[d.device] || {}).label, 'device'), row('Platform', d.platform, 'device'), row('Sensitivity', d.sensitivity, 'device'),
         row('Region', `${REGIONS[d.region] || ''} (${d.startYear})`, 'competitive'), row('Ping', d.ping != null ? d.ping + ' ms' : `about ${pingFor(d.region)} ms (typical)`, 'competitive'),
         row('Format', d.format, 'competitive'), row('Goal', GOALS[d.goal], 'competitive'),
         row('Role', `${d.role} · ${(PLAYSTYLES[d.playstyle] || {}).label || ''}`, 'playstyle'),
-        row('Attributes', ATTR_KEYS.map((k) => `${(ATTRIBUTES.find((a) => a.key === k) || {}).label} ${d.attributes[k]}`).join(', '), 'development'),
-        row('OVR / Potential', `${Math.round(ovrOf(d.attributes))} / ${d.potential}`, 'development'),
+        row('Attributes', ATTR_KEYS.map((k) => `${(ATTRIBUTES.find((a) => a.key === k) || {}).label} ${startingAttributes(d)[k]}`).join(', '), 'development'),
+        row('OVR / Potential', `${Math.round(ovrOf(startingAttributes(d)))} / ${d.potential}`, 'development'),
         h('p.how', 'Your player and every result in this career are simulated. Real pros you meet are tagged by source.'),
       ];
     },

@@ -26,7 +26,7 @@ export async function CompetitivePage({ api, params = [] }) {
   ];
   const active = COMPETITIVE_TABS.includes(params[0]) ? params[0] : 'calendar';
   return h('div.page.comp',
-    PageHead('Competitive', 'Real pro scene: schedule, results, players, teams and rankings. Every fact links to its source.'),
+    PageHead('Competitive', 'Real pro scene: schedule, results, players, teams and rankings. Every fact links to its source.', LinkButton('Tournament History', '#/history')),
     h('div.comp-sum',
       h('span', h('b', String(world.players.length)), ' players'),
       h('span', h('b', String(world.teams.length)), ' teams'),

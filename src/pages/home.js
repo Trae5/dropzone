@@ -46,7 +46,8 @@ export function SiteFooter(extra = null) {
   const on = typeof navigator === 'undefined' || navigator.onLine !== false;
   const st = h('span.dzh-status' + (on ? '' : '.off'), h('i.dzh-dot'), 'Server Status: ', h('b', on ? 'Online' : 'Offline'));
   if (!statusBound && typeof addEventListener === 'function') { statusBound = true; addEventListener('online', syncStatus); addEventListener('offline', syncStatus); }
-  return h('footer.dzh-foot', st, extra, h('span.dzh-sp'), h('span.dzh-tag', 'DropZone', h('i', '•'), 'Compete', h('i', '•'), 'Progress'));
+  return h('footer.dzh-foot', st, extra, h('span.dzh-sp'), h('span.dzh-tag', 'DropZone', h('i', '•'), 'Compete', h('i', '•'), 'Progress'),
+    h('p.dzh-legal', 'Fan project, not affiliated with or endorsed by Epic Games; logos are property of Epic Games.'));
 }
 
 export async function HomePage() {

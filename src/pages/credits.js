@@ -2,6 +2,7 @@
 import { h } from '../components/dom.js';
 import { Card, PageHead, EmptyState, LinkButton, fmtDate } from '../components/ui.js';
 import { Portrait } from '../components/portrait.js';
+import { EPIC_DISCLAIMER } from './history.js';
 
 export async function CreditsPage({ api }) {
   let pt;
@@ -25,5 +26,12 @@ export async function CreditsPage({ api }) {
         h('li', 'Only images with a recorded free license or written permission are used. Nothing is scraped or hot-linked without permission.'),
         h('li', 'Every other pro gets an initials avatar drawn on your device, with no outside requests.'),
         h('li', 'Photos live in their own file (data/portraits.json), separate from player stats.')),
-      LinkButton('Portrait admin', '#/admin/portraits', 'ghost')));
+      LinkButton('Portrait admin', '#/admin/portraits', 'ghost')),
+    Card({ title: 'Tournament logos' },
+      h('p.small.hdisclaimer', EPIC_DISCLAIMER),
+      h('ul.small',
+        h('li', 'Tournament logos and posters are official Epic Games art, stored with the site (never hot-linked) and shown only once the archived source page is recorded.'),
+        h('li', 'A tournament without a stored logo shows a neutral "Logo coming" placeholder, never unrelated Fortnite art.'),
+        h('li', 'Each logo lists the page it was archived from on that tournament\'s detail page.')),
+      LinkButton('Tournament History', '#/history', 'ghost'), LinkButton('Tournament admin', '#/admin/tournaments', 'ghost')));
 }
