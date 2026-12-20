@@ -2,6 +2,8 @@
 // Pure and deterministic: no DOM, no clock, no Math.random. Every random draw comes from makeRng(seed + context),
 // so the same state + the same actions always give the same next state.
 import { DAY, ACTIVITIES, TRAINING, SEASON, DIVISIONS, PROTECTION_DAYS, SEASON_CR_CARRY, RANKS, XP, FORMATS } from './config.js';
+import { lobbyOffset, pingAgeBonus } from './difficulty.js';
+import { squadMates } from './squad.js';
 import { eraFor, scoringTable, YEAR_RANGE } from './eras.js';
 import { runSession, SESSION_IDS } from './training.js';
 import { runEvent, effectiveOVR, autoDecision, DECISIONS } from './match.js';
@@ -25,8 +27,9 @@ export const EVENT_TYPES = {
   grandFinal: { label: 'Grand Final', teams: 30, games: 10, scoring: 'era', format: 'player', tier: -2, cr: 2, prizes: [[1, 1, 20000], [2, 2, 12000], [3, 3, 8000], [4, 10, 2500], [11, 30, 800]], fixedPrize: true, req: { qualification: 'grandFinal' } },
   lan: { label: 'LAN', teams: 24, games: 8, scoring: 'era', format: 'trio', tier: -2, cr: 1.5, prizes: [[1, 1, 50000], [2, 2, 25000], [3, 5, 10000], [6, 24, 2000]], fixedPrize: true, req: { maxDivision: 2, reputation: 40 } },
   invitational: { label: 'Invitational', teams: 20, games: 5, scoring: 'pro', format: 'duo', tier: -1, cr: 0, prizes: [[1, 1, 10000], [2, 5, 2000], [6, 20, 500]], fixedPrize: true, req: { inviteFollowers: 20000, inviteReputation: 60 } },
+  custom: { label: 'Your Tournament', teams: 30, games: 4, scoring: 'pro', format: 'player', tier: 0, cr: 0, prizes: [], hosted: true },
 };
-export const EVENT_TYPE_IDS = Object.keys(EVENT_TYPES);
+export const EVENT_TYPE_IDS = Object.keys(EVENT_TYPES).filter((k) => !EVENT_TYPES[k].hosted);
 
 // ---------- calendar ----------
 export function seasonYear(startYear, season) { return Math.min(YEAR_RANGE[1], Number(startYear) + Math.floor((season - 1) / 6)); }
@@ -67,7 +70,7 @@ export function eventScoring(event, era) {
 export function lobbyOVR(state, event) {
   const div = Math.max(1, Math.min(5, state.player.division + EVENT_TYPES[event.type].tier));
   const tierOvr = EVENT_TYPES[event.type].fixedPrize ? Math.max(DIVISIONS[1].lobbyOVR, DIVISIONS[div].lobbyOVR) : DIVISIONS[div].lobbyOVR;
-  return Math.round((tierOvr + (state.world.drift[div] || 0)) * 10) / 10;
+  return Math.round((tierOvr + (state.world.drift[div] || 0) + lobbyOffset(state.player)) * 10) / 10;
 }
 export function prizeFor(event, rank, division) {
   const T = EVENT_TYPES[event.type];
@@ -261,8 +264,8 @@ function eventSetup(s, ev) {
   const lobby = lobbyOVR(s, ev);
   const cfg = { ...SIM_CONFIG, normalField: { ...SIM_CONFIG.normalField, meanOVR: lobby, maxOVR: Math.min(99, lobby + 16) } };
   const field = genericField(ev.teams - 1, `${s.seed}:${ev.id}`, size, cfg);
-  const mates = Array.from({ length: size - 1 }, (_, i) => ({ handle: `Teammate ${i + 1}`, ovr: Math.round(lobby + 1), generic: true }));
-  const me = { id: 'me', name: p.nickname, player: true, members: [{ handle: p.nickname, ovr: effectiveOVR(p) }, ...mates] };
+  const mates = squadMates(s, size, lobby);
+  const me = { id: 'me', name: p.nickname, player: true, members: [{ handle: p.nickname, ovr: Math.min(99, effectiveOVR(p) + pingAgeBonus(p)) }, ...mates] };
   return { teams: [me, ...field], seed: `${s.seed}:${ev.id}`, games: ev.games, scoring: eventScoring(ev, s.era), format: fmt,
     player: { teamId: 'me', handle: p.nickname, attributes: p.attributes, playstyle: p.playstyle } };
 }

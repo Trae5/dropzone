@@ -1,5 +1,6 @@
 // Career creation: wizard steps, validation and building the player record. Pure.
-import { ATTR_KEYS, OVR_WEIGHTS, DIFFICULTIES, CAREER_TYPES, DEV_SPEEDS, ROLES, DEVICES, PLAYSTYLES, FORMATS, REGIONS } from './config.js';
+import { ATTR_KEYS, OVR_WEIGHTS, DIFFICULTIES, CAREER_TYPES, DEV_SPEEDS, ROLES, DEVICES, PLAYSTYLES, FORMATS, REGIONS,
+  BASE_STATS_BY_DIVISION, TWEAK, CUSTOM_STATS, GROWTH_DIFFICULTIES, TOURNAMENT_DIFFICULTIES } from './config.js';
 import { eraFor, YEAR_RANGE } from './eras.js';
 
 export const STEPS = [
@@ -25,9 +26,57 @@ export function potentialRange(difficulty, attrs) {
   return [Math.min(99, Math.max(d.potential[0], cur + (difficulty === 'custom' ? 0 : 5))), d.potential[1]];
 }
 
+
+// ---- Build B creation model: division base + one-time 5-point tweak (or free "custom stats") ----
+export function startDivisionOf(d) {
+  if (d.careerType === 'custom') { const n = Number(d.startDivision); return [1, 2, 3, 4, 5].includes(n) ? n : 5; }
+  return (CAREER_TYPES[d.careerType] || CAREER_TYPES.rookie).division;
+}
+export function baseStatFor(d) { return BASE_STATS_BY_DIVISION[startDivisionOf(d)]; }
+export function zeroTweaks() { return Object.fromEntries(ATTR_KEYS.map((k) => [k, 0])); }
+export function tweakSpent(tweaks) { return ATTR_KEYS.reduce((s, k) => s + (Number((tweaks || {})[k]) || 0), 0); }
+export function tweakPointsLeft(tweaks) { return TWEAK.points - tweakSpent(tweaks); }
+// Can this attribute go up (dir +1) or down (dir -1) one step?
+export function canTweak(tweaks, key, dir) {
+  const t = Number((tweaks || {})[key]) || 0;
+  if (dir > 0) return t < TWEAK.maxDelta && tweakPointsLeft(tweaks) > 0;
+  return t > -TWEAK.maxDelta;
+}
+export function applyTweak(tweaks, key, dir) {
+  if (!ATTR_KEYS.includes(key) || !canTweak(tweaks, key, dir)) return null;
+  return { ...zeroTweaks(), ...(tweaks || {}), [key]: (Number((tweaks || {})[key]) || 0) + (dir > 0 ? 1 : -1) };
+}
+// Attributes the draft will start with.
+export function startingAttributes(d) {
+  if (d.customStats) return Object.fromEntries(ATTR_KEYS.map((k) => [k, Number((d.attributes || {})[k])]));
+  const base = baseStatFor(d); const t = d.tweaks || {};
+  return Object.fromEntries(ATTR_KEYS.map((k) => [k, base + (Number(t[k]) || 0)]));
+}
+export function potentialKey(d) { return d.customStats ? 'custom' : (DIFFICULTIES[d.difficulty] && d.difficulty !== 'custom' ? d.difficulty : 'competitive'); }
+// Old drafts (budget model) -> tweak model. Idempotent: a draft that already has `tweaks` is left alone
+// apart from filling missing defaults.
+export function migrateDraft(d) {
+  if (!d || typeof d !== 'object') return d;
+  const out = { ...d };
+  if (out.growthDifficulty == null || !GROWTH_DIFFICULTIES[out.growthDifficulty]) out.growthDifficulty = 'normal';
+  if (out.tournamentDifficulty == null || !TOURNAMENT_DIFFICULTIES[out.tournamentDifficulty]) out.tournamentDifficulty = 'normal';
+  if (typeof out.pingAgeBonus !== 'boolean') out.pingAgeBonus = false;
+  if (!out.tweaks) {
+    out.customStats = out.customStats === true || out.difficulty === 'custom';
+    out.tweaks = suggestedTweaks();
+    if (out.difficulty === 'custom') out.difficulty = 'competitive';
+  } else if (typeof out.customStats !== 'boolean') out.customStats = false;
+  if (!out.customStats) out.attributes = startingAttributes(out);
+  return out;
+}
+
+// A valid starting suggestion (5 points spread over five attributes). The player can move them freely.
+export function suggestedTweaks() { return { ...zeroTweaks(), aim: 1, sur: 1, con: 1, clu: 1, mob: 1 }; }
 export function newDraftData(year = YEAR_RANGE[1]) {
-  const attrs = Object.fromEntries(ATTR_KEYS.map((k) => [k, 55]));
+  const tw = suggestedTweaks();
+  const attrs = Object.fromEntries(ATTR_KEYS.map((k) => [k, BASE_STATS_BY_DIVISION[5] + tw[k]]));
   return { nickname: '', displayName: '', portrait: null, careerType: 'rookie', difficulty: 'competitive', startDivision: 5,
+    tweaks: tw, customStats: false, growthDifficulty: 'normal', tournamentDifficulty: 'normal', pingAgeBonus: false,
     device: 'pc', sensitivity: 50, buildMode: 'builder-pro', region: 'NAC', startYear: year, format: 'trio', goal: 'division1',
     playstyle: 'balanced', role: 'Flex', attributes: attrs, potential: 82, devSpeed: 'normal',
     // Optional identity (kept minimal: many players are students). No full birth date: month/day only.
@@ -81,7 +130,9 @@ export function validateStep(stepId, d, ctx = {}) {
   } else if (stepId === 'type') {
     if (!CAREER_TYPES[d.careerType]) e.careerType = 'Pick a career type.';
     if (!DIFFICULTIES[d.difficulty]) e.difficulty = 'Pick a difficulty.';
-    if (d.careerType === 'custom' && ![3, 4, 5].includes(Number(d.startDivision))) e.startDivision = 'Custom players start in Division 5, 4 or 3.';
+    if (d.careerType === 'custom' && ![1, 2, 3, 4, 5].includes(Number(d.startDivision))) e.startDivision = 'Pick a starting division from 1 to 5.';
+    if (d.growthDifficulty != null && !GROWTH_DIFFICULTIES[d.growthDifficulty]) e.growthDifficulty = 'Pick a growth difficulty.';
+    if (d.tournamentDifficulty != null && !TOURNAMENT_DIFFICULTIES[d.tournamentDifficulty]) e.tournamentDifficulty = 'Pick a tournament difficulty.';
   } else if (stepId === 'device') {
     if (!DEVICES[d.device]) e.device = 'Pick an input device.';
     const s = Number(d.sensitivity); if (!(s >= 1 && s <= 100)) e.sensitivity = 'Sensitivity goes from 1 to 100.';
@@ -108,12 +159,17 @@ export function validateStep(stepId, d, ctx = {}) {
     if (d.format === 'solo' && d.role !== 'Solo') e.role = 'Solo format uses the Solo role.';
     if (d.format !== 'solo' && d.role === 'Solo') e.role = 'The Solo role is for solo format only.';
   } else if (stepId === 'development') {
-    const diff = DIFFICULTIES[d.difficulty] || DIFFICULTIES.competitive;
-    const a = d.attributes || {};
-    for (const k of ATTR_KEYS) { const v = Number(a[k]); if (!Number.isInteger(v) || v < diff.min || v > diff.max) e[k] = `Between ${diff.min} and ${diff.max}.`; }
-    const b = budgetFor(d.difficulty, d.careerType);
-    if (b != null && attrSum(a) > b) e.budget = `You used ${attrSum(a)} of ${b} points. Take ${attrSum(a) - b} off.`;
-    const [lo, hi] = potentialRange(d.difficulty, a);
+    const a = startingAttributes(d);
+    if (d.customStats) {
+      for (const k of ATTR_KEYS) { const v = a[k]; if (!Number.isInteger(v) || v < CUSTOM_STATS.min || v > CUSTOM_STATS.max) e[k] = `Between ${CUSTOM_STATS.min} and ${CUSTOM_STATS.max}.`; }
+    } else {
+      const t = d.tweaks || {};
+      for (const k of ATTR_KEYS) { const v = Number(t[k] || 0); if (!Number.isInteger(v) || Math.abs(v) > TWEAK.maxDelta) e[k] = `Stay within ${TWEAK.maxDelta} of the base.`; }
+      const left = tweakPointsLeft(t);
+      if (left > 0) e.budget = `Spend ${left} more point${left === 1 ? '' : 's'} (exactly ${TWEAK.points}).`;
+      else if (left < 0) e.budget = `You spent ${-left} too many. Take ${-left} off.`;
+    }
+    const [lo, hi] = potentialRange(potentialKey(d), a);
     const p = Number(d.potential);
     if (!Number.isInteger(p) || p < lo || p > hi) e.potential = `Potential must be from ${lo} to ${hi} (above your current skill).`;
     if (!DEV_SPEEDS[d.devSpeed]) e.devSpeed = 'Pick a development speed.';
@@ -130,10 +186,15 @@ export function validateAll(d, ctx) {
 export function buildPlayer(d, { careerId, ownerId, creationId, seed }) {
   const t = CAREER_TYPES[d.careerType];
   const devSpeed = Math.round((DEV_SPEEDS[d.devSpeed].value + t.devSpeed) * 100) / 100;
-  const attributes = Object.fromEntries(ATTR_KEYS.map((k) => [k, Number(d.attributes[k])]));
-  const division = d.careerType === 'custom' ? Number(d.startDivision) : t.division;
+  const attributes = startingAttributes(d);
+  const division = startDivisionOf(d);
   return {
-    id: careerId, ownerId, creationId, seed, source: 'simulated', custom: d.careerType === 'custom' || d.difficulty === 'custom',
+    id: careerId, ownerId, creationId, seed, source: 'simulated', custom: d.careerType === 'custom' || d.difficulty === 'custom' || !!d.customStats,
+    customStats: !!d.customStats, leaderboardEligible: !d.customStats,
+    tweaks: d.customStats ? null : { ...zeroTweaks(), ...(d.tweaks || {}) },
+    growthDifficulty: GROWTH_DIFFICULTIES[d.growthDifficulty] ? d.growthDifficulty : 'normal',
+    tournamentDifficulty: TOURNAMENT_DIFFICULTIES[d.tournamentDifficulty] ? d.tournamentDifficulty : 'normal',
+    pingAgeBonus: d.pingAgeBonus === true,
     nickname: String(d.nickname).trim(), displayName: String(d.displayName || '').trim() || null,
     portrait: d.portrait ? { dataUrl: d.portrait.dataUrl, type: d.portrait.type, size: d.portrait.size, source: 'user_upload', license: 'user-provided' } : null,
     careerType: d.careerType, difficulty: d.difficulty, device: d.device, deviceSettings: { sensitivity: Number(d.sensitivity), buildMode: d.device === 'controller' ? d.buildMode : null },

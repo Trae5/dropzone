@@ -1,6 +1,7 @@
 // Player development: ten training sessions with duration, energy cost, quality, a performance
 // rating, attribute gains and diminishing returns. Pure: everything random comes from the rng passed in.
 import { ATTR_KEYS, TRAINING, TRAINING_RULES, DAY } from './config.js';
+import { growthMul } from './difficulty.js';
 import { ovrOf } from './creation.js';
 
 export const SESSION_IDS = Object.keys(TRAINING).filter((k) => !TRAINING[k].hidden);
@@ -28,7 +29,7 @@ export function sessionOutlook(player, sessionId, history, day, staffBonus = 0, 
     const w = s.weights[k] || 0; if (!w) continue;
     const cur = player.attributes[k]; const cap = attrCap(player.potential);
     const room = Math.max(0, cap - cur) / Math.max(1, cap - 40); // 1 far from cap, 0 at cap
-    gains[k] = TRAINING_RULES.base * quality * w * diminish * tired * fatigueMul * player.developmentSpeed * Math.min(1, room * 1.6) * moraleMul * ((mods && mods.attrMul && mods.attrMul[k]) || 1);
+    gains[k] = TRAINING_RULES.base * quality * w * diminish * tired * fatigueMul * player.developmentSpeed * growthMul(player) * Math.min(1, room * 1.6) * moraleMul * ((mods && mods.attrMul && mods.attrMul[k]) || 1);
   }
   return { sessionId, label: s.label, hours: s.hours, energy: s.energy, quality, diminish: +diminish.toFixed(2), reps, gains };
 }

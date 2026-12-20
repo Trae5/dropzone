@@ -43,6 +43,32 @@ export const CAREER_TYPES = {
   creator: { label: 'Content Creator', blurb: 'Big audience, average skill. Division 4, sponsor-ready (Phase B).', division: 4, balance: 2500, followers: 25000, reputation: 30, experience: 120, devSpeed: 0, potentialBonus: 0, budgetDelta: -14 },
   custom: { label: 'Custom Player', blurb: 'Pick your own starting division. Tagged Custom.', division: null, balance: 1000, followers: 200, reputation: 10, experience: 0, devSpeed: 0, potentialBonus: 0, budgetDelta: 0 },
 };
+// ---- Build B: creation rework (additive; nothing above changes) ----
+// Every attribute starts at the base for the starting division, then the player tweaks it once.
+// Div 5 = starting from nothing, Div 1 = a top-50 player in their region.
+export const BASE_STATS_BY_DIVISION = { 5: 40, 4: 52, 3: 62, 2: 72, 1: 82 };
+export const DIVISION_BLURBS = { 5: 'Starting from nothing.', 4: 'Some ranked and cup experience.', 3: 'Solid regional grinder.', 2: 'Semi-pro, regular finals contender.', 1: 'Top 50 in your region.' };
+// One-time tweak at creation: +1 costs a point, -1 gives one back, each attribute within +/-maxDelta of base,
+// and exactly `points` points must be spent.
+export const TWEAK = { points: 5, maxDelta: 5 };
+// "Custom stats up to 99": free 1..99 values, but the career is kept off leaderboards and earnings.
+export const CUSTOM_STATS = { min: 1, max: 99 };
+// Growth difficulty: how fast training turns into attributes (multiplies developmentSpeed). Default 0 = unchanged.
+export const GROWTH_DIFFICULTIES = {
+  relaxed: { label: 'Relaxed', offset: 0.15, blurb: 'Training pays off a bit faster.' },
+  normal: { label: 'Normal', offset: 0, blurb: 'The standard pace.' },
+  hard: { label: 'Hard', offset: -0.15, blurb: 'Every point is earned slowly.' },
+};
+// Tournament difficulty: lobby strength offset in OVR points. Default 0 = unchanged.
+export const TOURNAMENT_DIFFICULTIES = {
+  easier: { label: 'Easier lobbies', offset: -3, blurb: 'Opponents a little weaker than real.' },
+  normal: { label: 'Normal lobbies', offset: 0, blurb: 'Lobbies as strong as the division.' },
+  harder: { label: 'Harder lobbies', offset: 3, blurb: 'Opponents a step above.' },
+  elite: { label: 'Elite lobbies', offset: 6, blurb: 'Every lobby plays like a final.' },
+};
+// Optional realism: ping and age nudge match rating. Off by default.
+export const PING_AGE_BONUS = { lowPing: 20, highPing: 60, pingStep: 1, youngAge: [16, 24], ageStep: 0.5 };
+
 export const DEV_SPEEDS = { slow: { label: 'Slow', value: 0.8 }, normal: { label: 'Normal', value: 1.0 }, fast: { label: 'Fast', value: 1.2 } };
 
 export const ROLES = ['Fragger', 'IGL', 'Support', 'Flex', 'Solo'];
