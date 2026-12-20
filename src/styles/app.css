@@ -1160,3 +1160,29 @@ img, svg, video { max-width: 100%; }
 @media (min-width: 640px) { .ctl-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); } .ctl-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (min-width: 980px) { .ctl-stats { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
 .ctl-bad { color: #ff8a8a; }
+/* Build C: Club + staff (fictional staff) */
+.club-head { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 12px; border: 1px solid rgba(69,181,255,.25); border-radius: 12px; background: #0b1530; }
+.club-name { margin: 0; font-size: 20px; overflow-wrap: anywhere; }
+.club-stats { margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.club-stats div { padding: 8px 10px; border-radius: 8px; background: #081329; min-width: 0; }
+.club-stats dt { color: #A9BBE4; font-size: 12px; }
+.club-stats dd { margin: 0; font-weight: 700; color: #fff; font-variant-numeric: tabular-nums; }
+.club-tabs, .club-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.club-tab { flex: 1 1 auto; min-height: 40px; padding: 8px 12px; border: 1px solid rgba(69,181,255,.3); border-radius: 10px; background: #0b1530; color: #cfe0ff; font: inherit; cursor: pointer; }
+.club-tab[aria-selected="true"] { background: #1e6bff; border-color: #45B5FF; color: #fff; }
+.club-tab:focus-visible { outline: 2px solid #45B5FF; outline-offset: 2px; }
+.club-panel { min-width: 0; }
+.club-fict { display: inline-block; padding: 2px 8px; border-radius: 999px; border: 1px solid #45B5FF; color: #45B5FF; font-size: 12px; font-weight: 700; }
+.club-grid { display: grid; grid-template-columns: repeat(1, minmax(0, 1fr)); gap: 10px; }
+.club-dept { margin: 4px 0 0; font-size: 15px; color: #45B5FF; }
+.club-inbox { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+.staff-card { display: flex; flex-direction: column; gap: 6px; padding: 10px; border: 1px solid rgba(69,181,255,.18); border-radius: 10px; background: #0b1530; min-width: 0; overflow-wrap: anywhere; }
+.staff-card.is-unread { border-color: #45B5FF; }
+.staff-top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; align-items: baseline; }
+.staff-name { font-size: 16px; }
+.staff-attrs { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0; padding: 0; list-style: none; font-size: 13px; }
+.staff-does { margin: 0; font-size: 13px; color: #cfe0ff; }
+.staff-catalog { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.staff-dept h3 { margin: 0 0 6px; font-size: 14px; color: #45B5FF; }
+@media (min-width: 640px) { .club-head { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); } .club-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); } .club-grid, .staff-catalog { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 980px) { .club-grid, .staff-catalog { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
