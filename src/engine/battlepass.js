@@ -1,12 +1,12 @@
 // Build V2: DropZone Season Pass. DropZone's own progression track (original rewards, not any game's pass).
 // One pass per career season (56 days). Pass XP = career XP earned since the season began, so it rises with
-// everything that already gives XP (events, training, first steps). 30 tiers, 150 XP each. The free track is
+// everything that already gives XP (events, training, first steps). 30 tiers, 300 XP each (a full season of play fills about 25). The free track is
 // always open; the Premium track costs simulated V-Bucks once per season. Every claim goes through the store
 // ledger with an idempotency key, so a double click never pays twice.
 import { ensureStore, ledgerAdd } from './store.js';
 
 export const PASS_TIERS = 30;
-export const PASS_XP_PER_TIER = 150;
+export const PASS_XP_PER_TIER = 300;
 export const PASS_PREMIUM_COST = 950; // simulated V-Bucks
 
 // Original rewards. kind: money (career money), vbucks (simulated), look (a Locker item id from engine/locker.js).
