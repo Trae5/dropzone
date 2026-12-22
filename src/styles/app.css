@@ -1307,3 +1307,14 @@ img, svg, video { max-width: 100%; }
 .bp-cell.premium { background: #7B61FF1f; }
 .bp-cell.ready { box-shadow: 0 0 0 1px #45B5FF inset; }
 .bp-rw { font-size: 13px; overflow-wrap: anywhere; }
+/* Build W: Pro Life */
+.gr-tabs { overflow-x: auto; flex-wrap: nowrap; padding-bottom: 4px; -webkit-overflow-scrolling: touch; }
+.gr-tabs .chip-btn { flex: none; }
+.gr-rival { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; }
+.gr-big { font-size: 20px; overflow-wrap: anywhere; }
+.gr-h2h { display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 12px; background: #ffffff0d; border: 1px solid var(--line); }
+.gr-h2h b { font-size: 22px; }
+.gr-h2h span { font-size: 12px; color: var(--muted, #9AA7BD); max-width: 90px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gr-opps .ev.sel { border-color: var(--accent, #168BFF); }
+.gr-opps { max-height: 420px; overflow-y: auto; }
+@media (max-width: 480px) { .gr-big { font-size: 17px; } .gr-h2h b { font-size: 18px; } }
