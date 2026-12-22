@@ -47,6 +47,14 @@ const TRAIL = [
   { id: 't-ice', slot: 'trail', name: 'Ice glow', glow: '#9FE7FF', unlock: { type: 'level', level: 3 } },
   { id: 't-ember', slot: 'trail', name: 'Ember glow', glow: '#FF7A3D', unlock: { type: 'level', level: 9 } },
 ];
+// Season Pass items (Build V2): original DropZone designs, owned once claimed from the Pass.
+const PASS = [
+  O('pass-o-volt', 'Volt Runner', ['#2EE6A6', '#063B2A', '#122129', '#D9FFF1'], { type: 'pass' }),
+  O('pass-o-apex', 'Apex Shell', ['#F5F7FF', '#7B61FF', '#1A1730', '#7B61FF'], { type: 'pass' }),
+  { id: 'pass-h-antenna', slot: 'head', name: 'Signal Antenna', shape: 'antenna', unlock: { type: 'pass' } },
+  { id: 'pass-b-jet', slot: 'back', name: 'Mini Jets', shape: 'jets', unlock: { type: 'pass' } },
+  { id: 'pass-p-spin', slot: 'pose', name: 'Spin Ready', pose: 'spin', unlock: { type: 'pass' } },
+];
 export const DEFAULT_LOOK = { tone: 1, outfit: 'o-rookie', head: 'h-cap', back: 'b-pack', pose: 'p-idle', trail: 't-season', tint: null };
 
 // Season drops: one original outfit per real season (from maps.json), coloured from a fixed set by order.
@@ -61,7 +69,7 @@ export function seasonDrops(seasons) {
 }
 const short = (se) => (se.chapter === 'Infinite' ? `Inf S${se.season}` : `C${se.chapter}${/^\d+$/.test(String(se.season)) ? 'S' + se.season : ' ' + se.season}`);
 
-export function lockerCatalog(seasons) { return [...BASE, ...seasonDrops(seasons), ...HEAD, ...BACK, ...POSE, ...TRAIL]; }
+export function lockerCatalog(seasons) { return [...BASE, ...seasonDrops(seasons), ...HEAD, ...BACK, ...POSE, ...TRAIL, ...PASS]; }
 export function itemById(seasons, id) { return lockerCatalog(seasons).find((x) => x.id === id) || null; }
 
 // Is an item unlocked for this career on this in-game date?
@@ -70,6 +78,7 @@ export function unlockState(state, item, isoDate) {
   if (u.type === 'start') return { ok: true };
   if (u.type === 'level') { const lv = levelFor(p.xp || 0); return lv >= u.level ? { ok: true } : { ok: false, reason: `Reach level ${u.level} (you are ${lv})` }; }
   if (u.type === 'achievement') return (p.achievements || []).length ? { ok: true } : { ok: false, reason: u.label || 'Earn an achievement' };
+  if (u.type === 'pass') return ((state && state.passOwned) || []).includes(item.id) ? { ok: true } : { ok: false, reason: 'Season Pass reward' };
   if (u.type === 'season') return isoDate && u.start <= isoDate ? { ok: true } : { ok: false, reason: `Not released yet in your career (drops ${u.start})`, future: true };
   return { ok: false, reason: 'Locked' };
 }
