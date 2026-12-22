@@ -133,7 +133,8 @@ export class LocalAdapter {
     const repo = this._careerRepo || await localCareerRepo({ store });
     await this.getEras();
     await this.getItemShop();
-    this._svc = createCareerService({ repo, erasData: () => this._eras, shopData: () => this._shopDoc });
+    try { await this.getMaps(); } catch { /* maps optional */ }
+    this._svc = createCareerService({ repo, erasData: () => this._eras, shopData: () => this._shopDoc, mapsData: () => this._maps || null });
     return this._svc;
   }
   async careerStorageKind() { return (await this.careerService()).repo.kind || 'memory'; }

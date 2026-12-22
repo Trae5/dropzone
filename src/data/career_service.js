@@ -25,6 +25,8 @@ import { normalizeItemShop, rotationFor, findShopItem } from './item_shop.js';
 import { lobbyOffset } from '../engine/difficulty.js';
 import { validateCareerEdit, applyCareerEdit, validateBackup } from '../engine/admin.js';
 import { repairState } from '../engine/save_guard.js';
+import { validateLook } from '../engine/locker.js';
+import { seasonList, careerDate } from '../engine/seasons.js';
 import { ensureClub, offer, release, renew, setAutoRenew, renameClub, markInboxRead, clubTrainingBonus, clubAfterDay } from '../engine/club.js';
 
 export class ServiceError extends Error {
@@ -44,7 +46,8 @@ export function careerIdFor(ownerId, creationId) {
   return `car_${(hashSeed(`${ownerId}|${creationId}`) >>> 0).toString(36)}${(hashSeed(`${creationId}|${ownerId}|2`) >>> 0).toString(36)}`;
 }
 
-export function createCareerService({ repo, now = () => new Date().toISOString(), erasData = () => null, shopData = () => null } = {}) {
+export function createCareerService({ repo, now = () => new Date().toISOString(), erasData = () => null, shopData = () => null, mapsData = () => null } = {}) {
+  const seasonsNow = () => seasonList(typeof mapsData === 'function' ? mapsData() : mapsData);
   if (!repo) throw new Error('createCareerService needs a repo');
   const eras = () => (typeof erasData === 'function' ? erasData() : erasData);
   let shopCache = null; let shopSrc;
@@ -145,6 +148,12 @@ export function createCareerService({ repo, now = () => new Date().toISOString()
         const p = body.portrait;
         if (p !== null && !(p && typeof p.dataUrl === 'string' && /^data:image\/(png|jpeg|webp);base64,/.test(p.dataUrl) && p.dataUrl.length <= 560 * 1024)) throw bad('Use a PNG, JPEG or WebP image under 400 KB');
         s.player.portrait = p ? { dataUrl: p.dataUrl, source: 'user_upload', license: 'user-provided' } : null;
+      }
+      // Build V: Locker look (original DropZone avatar). Season drops unlock by the career's in-game date.
+      if (body.look !== undefined) {
+        const r = validateLook(s, body.look, seasonsNow(), careerDate(s));
+        if (r.error) throw new ServiceError(409, 'BLOCKED', r.error);
+        s.player.look = r.look;
       }
       // Build B: difficulty knobs can be changed any time (they never touch stored results).
       if (body.growthDifficulty !== undefined) {
