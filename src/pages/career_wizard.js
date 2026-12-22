@@ -11,6 +11,7 @@ import { ATTRIBUTES, ATTR_KEYS, DIFFICULTIES, CAREER_TYPES, DEV_SPEEDS, BASE_STA
 import { YEAR_RANGE, eraFor } from '../engine/eras.js';
 import { newCreationId } from '../data/career_service.js';
 import { Page } from '../components/layout.js';
+import { readLobby, COOP_MODES } from '../engine/coop.js';
 
 const COUNTRY_NAMES = { US: 'United States', CA: 'Canada', MX: 'Mexico', BR: 'Brazil', AR: 'Argentina', GB: 'United Kingdom', FR: 'France', DE: 'Germany',
   ES: 'Spain', IT: 'Italy', NL: 'Netherlands', PL: 'Poland', SE: 'Sweden', NO: 'Norway', DK: 'Denmark', FI: 'Finland', RU: 'Russia', UA: 'Ukraine', TR: 'Türkiye',
@@ -77,6 +78,16 @@ export async function CareerWizardPage({ api }) {
   const ctx = { takenNicknames: (careers || []).map((c) => normalizeNickname(c.nickname)), eras };
   const d = st.data;
   const set = (k, v) => { d[k] = v; };
+  // Build S: joining a co-op / vs lobby (#/career/new?lobby=CODE) fixes the starting year and shares the lobby's seed.
+  const lobbyQ = (String(location.hash).split('?')[1] || '').match(/(?:^|&)lobby=([^&]+)/);
+  const joined = lobbyQ ? readLobby(decodeURIComponent(lobbyQ[1])) : null;
+  if (joined) {
+    d.lobby = { code: joined.code }; d.startYear = joined.year;
+    const er = eraFor(joined.year, eras); if (!er.regions.includes(d.region)) d.region = er.regions[0];
+    if (COOP_MODES[joined.mode].coop) { d.format = joined.mode; if (d.role === 'Solo') d.role = 'Flex'; }
+  } else if (lobbyQ) toast('That lobby code is not valid.');
+  const lobbyNow = () => (d.lobby && d.lobby.code ? readLobby(d.lobby.code) : null);
+  const leaveLobby = () => { delete d.lobby; draw(); toast('Left the lobby. This will be a normal career.'); };
   // Keep d.attributes in step with the division base + tweaks (custom stats keep their own values).
   const syncAttrs = () => { if (!d.customStats) d.attributes = startingAttributes(d); };
   syncAttrs();
@@ -165,7 +176,7 @@ export async function CareerWizardPage({ api }) {
       const era = eraFor(d.startYear, eras);
       const regionOpts = Object.entries(REGIONS).filter(([k]) => era.regions.includes(k)).map(([value, label]) => ({ value, label }));
       return [
-        wrap(Stepper({ label: 'Starting year (era)', value: d.startYear, min: YEAR_RANGE[0], max: YEAR_RANGE[1], onChange: (v) => { set('startYear', v); if (!eraFor(v, eras).regions.includes(d.region)) set('region', eraFor(v, eras).regions[0]); draw(); } }), 'startYear'),
+        lobbyNow() ? h('p.how', `Starting year ${d.startYear} is set by your lobby.`) : wrap(Stepper({ label: 'Starting year (era)', value: d.startYear, min: YEAR_RANGE[0], max: YEAR_RANGE[1], onChange: (v) => { set('startYear', v); if (!eraFor(v, eras).regions.includes(d.region)) set('region', eraFor(v, eras).regions[0]); draw(); } }), 'startYear'),
         h('p.how', `${era.name || 'Era ' + d.startYear}: ${era.regions.length} competitive regions.`),
         wrap(ChoiceField({ label: 'Region', options: regionOpts, value: d.region, onChange: (v) => { set('region', v); draw(); } }), 'region'),
         wrap(ChoiceField({ label: 'Secondary region (optional)', options: [{ value: '', label: 'None' }, ...regionOpts.filter((o) => o.value !== d.region)], value: d.secondaryRegion, onChange: (v) => set('secondaryRegion', v) }), 'secondaryRegion'),
@@ -228,6 +239,7 @@ export async function CareerWizardPage({ api }) {
         row('Ping and age bonus', d.pingAgeBonus ? 'On' : 'Off', 'competitive'),
         row('Stat mode', d.customStats ? 'Custom stats (off leaderboards and earnings)' : `Division base + ${TWEAK.points} points`, 'development'),
         row('Device', (DEVICES[d.device] || {}).label, 'device'), row('Platform', d.platform, 'device'), row('Sensitivity', d.sensitivity, 'device'),
+        lobbyNow() ? row('Lobby', `${lobbyNow().label}, same start as your friends`, 'competitive') : null,
         row('Region', `${REGIONS[d.region] || ''} (${d.startYear})`, 'competitive'), row('Ping', d.ping != null ? d.ping + ' ms' : `about ${pingFor(d.region, d.country)} ms (estimate)`, 'competitive'),
         row('Format', d.format, 'competitive'), row('Goal', GOALS[d.goal], 'competitive'),
         row('Role', `${d.role} · ${(PLAYSTYLES[d.playstyle] || {}).label || ''}`, 'playstyle'),
@@ -245,6 +257,8 @@ export async function CareerWizardPage({ api }) {
     root.appendChild(Progress(st.step, STEPS.length, 'Career creation progress'));
     root.appendChild(h('ol.wz-steps', STEPS.map((x, i) => h('li', { class: i === st.step ? 'on' : i < st.step ? 'done' : null }, h('span.sr', i < st.step ? 'Done: ' : ''), x.label))));
     if (st.resumed && st.step === 0) root.appendChild(h('div.note', 'We restored your saved draft. ', Button('Start over', discard, 'ghost')));
+    const lb = lobbyNow();
+    if (lb) root.appendChild(h('div.note.coop-note', `${lb.label} lobby${lb.host ? ' from ' + lb.host : ''}: starts in ${lb.year}, same start as your friends. `, Button('Leave lobby', leaveLobby, 'ghost')));
     root.appendChild(Card({ title: s.label }, views[s.id]()));
     root.appendChild(h('div.wz-nav',
       st.step > 0 ? Button('Back', () => go(st.step - 1), 'ghost') : h('span'),

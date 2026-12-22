@@ -8,6 +8,7 @@ import { Page } from '../components/layout.js';
 export const PLAY_LINKS = [
   { href: '#/career', icon: 'career', title: 'Career Mode', body: 'Create your own player, pick a starting era, train, and climb a 56-day season.' },
   { href: '#/draft', icon: 'draft', title: 'Draft Mode', body: 'Draft a trio from real pros and run it through the seeded tournament sim.' },
+  { href: '#/coop', icon: 'players', title: 'Co-op & Vs a friend', body: 'Start a duo or trio lobby with friends on one calendar, or race a friend from the same start. Join by lobby code.' },
   { href: '#/squad-draft', icon: 'draft', title: 'Squad Draft and Daily Draft', body: 'Open packs of real pros from one real event, add loot, pick a drop, then simulate or play it. New event every day.' },
   { href: '#/minigames', icon: 'bolt', title: 'Mini Games', body: 'Quick games with real pros: higher or lower earnings, who won the final, and guess the placement. Best scores saved on this device.' },
   { href: '#/manager', icon: 'manager', title: 'Manager Mode', body: 'Build an org and roster from real pros and manage it.' },

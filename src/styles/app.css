@@ -1256,3 +1256,12 @@ img, svg, video { max-width: 100%; }
 .mg-streak { font-weight: 700; margin: 0; }
 .mg-big { font-size: 1.6em; font-weight: 800; margin: 0; }
 @media (max-width: 480px) { .mg-vs { grid-template-columns: minmax(0, 1fr); } .mg-vs-t { text-align: center; } }
+
+/* Build S: Co-op & Vs */
+.coop-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; margin-bottom: 16px; }
+.coop-h { font-size: 1.1rem; margin: 18px 0 10px; }
+.coop-code { display: flex; gap: 8px; align-items: center; margin: 6px 0 12px; min-width: 0; }
+.coop-code-text { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; word-break: break-all; font-size: 0.78rem; line-height: 1.35; padding: 8px 10px; border-radius: 8px; background: rgba(127,127,127,0.12); max-height: 5.6em; overflow: auto; user-select: all; }
+.coop-code .btn { flex: 0 0 auto; }
+.coop-note { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+@media (max-width: 480px) { .coop-code { flex-direction: column; align-items: stretch; } .coop-grid { grid-template-columns: 1fr; } }
