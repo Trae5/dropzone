@@ -26,6 +26,7 @@ import { lobbyOffset } from '../engine/difficulty.js';
 import { validateCareerEdit, applyCareerEdit, validateBackup } from '../engine/admin.js';
 import { repairState } from '../engine/save_guard.js';
 import { validateLook } from '../engine/locker.js';
+import { buyPremium, claimTier, ensurePass } from '../engine/battlepass.js';
 import { seasonList, careerDate } from '../engine/seasons.js';
 import { ensureClub, offer, release, renew, setAutoRenew, renameClub, markInboxRead, clubTrainingBonus, clubAfterDay } from '../engine/club.js';
 
@@ -187,6 +188,7 @@ export function createCareerService({ repo, now = () => new Date().toISOString()
       for (let i = 0; i < days; i++) {
         const action = { activity: body.activity, sessionId: body.sessionId, hours: Number(body.hours) || undefined, interactive: !!body.interactive };
         // Build C: coaches add a capped training bonus through the existing staffBonus hook (0 with no staff).
+        if (!s.pass || s.pass.season !== s.season) { s = JSON.parse(JSON.stringify(s)); ensurePass(s); } // Build V2: pass snapshot at season start
         const r = advanceDay(s, action, { staffBonus: clubTrainingBonus(s, action) });
         if (r.error) { error = r.error; break; }
         s = (r.pending || r.state.pending) ? r.state : clubAfterDay(s, r.state, r.report);
@@ -261,6 +263,8 @@ export function createCareerService({ repo, now = () => new Date().toISOString()
       else if (a === 'favorite') r = toggleFavorite(rec.state, { itemId });
       else if (a === 'primary') r = setPrimary(rec.state, { device: String(body.device || '') });
       else if (a === 'move') r = moveRegion(rec.state, { key, regionId: String(body.regionId || '') });
+      else if (a === 'passPremium') r = buyPremium(rec.state, { key });
+      else if (a === 'passClaim') r = claimTier(rec.state, { key, tier: Number(body.tier), track: String(body.track || 'free') });
       else throw bad('Unknown store action');
       if (r.error) throw new ServiceError(409, 'BLOCKED', r.error);
       if (r.repeat) return view(rec, { tx: r.tx || null, repeat: true });
