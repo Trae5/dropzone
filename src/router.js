@@ -42,7 +42,7 @@ export const ROUTES = [
   { re: /^\/account\/?$/, page: AccountPage, title: 'Account', nav: '#/account' },
   { re: /^\/career\/?$/, page: CareerPage, title: 'Career Mode', nav: '#/career' },
   { re: /^\/career\/new\/?$/, page: CareerWizardPage, title: 'New career', nav: '#/career' },
-  { re: /^\/career\/([A-Za-z0-9_-]+)(?:\/(training|calendar|club|store|career|stats|history))?\/?$/, page: CareerHubPage, title: 'Career Hub', nav: '#/career' },
+  { re: /^\/career\/([A-Za-z0-9_-]+)(?:\/(training|calendar|club|store|career|stats|history|locker|pass))?\/?$/, page: CareerHubPage, title: 'Career Hub', nav: '#/career' },
   { re: /^\/draft\/?$/, page: DraftPage, title: 'Draft Mode', nav: '#/play' },
   { re: /^\/squad-draft\/?$/, page: SquadDraftPage, title: 'Squad Draft', nav: '#/play' },
   { re: /^\/coop\/?$/, page: CoopPage, title: 'Co-op & Vs', nav: '#/play' },
