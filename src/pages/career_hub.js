@@ -17,7 +17,7 @@ import { MY_TOURNEY, BADGE_COLORS, historyEventsFor, myTournaments } from '../en
 import { pickerButton, readImageFile } from './career_wizard.js';
 import { sessionOutlook, attrCap } from '../engine/training.js';
 import { EVENT_TYPES, eligibility, upcomingEvents, dayLabel, todayEvent, rankFor, levelFor, ordinal } from '../engine/career.js';
-import { ovrOf } from '../engine/creation.js';
+import { ovrOf, bindsSummary, pingFor } from '../engine/creation.js';
 import { FOCUS, PARTNERS, focusMultipliers, focusPreview, partnerBonus, jobPreview, streamPreview, JOB_HOURS, LIFE_ACTIVITIES, firstStepsView, attrTrend } from '../engine/life.js';
 import { Page } from '../components/layout.js';
 
@@ -267,7 +267,10 @@ export async function CareerHubPage({ api, params = [] }) {
         stat('Form', signed(Math.round((p.form || 0) * 10) / 10), 'Range -10 to +10'),
         stat('Confidence', c.value, c.sample ? `Last ${c.sample} result${c.sample > 1 ? 's' : ''}, morale, form` : 'Morale and form, no results yet'),
         stat('Reputation', p.reputation || 0, divLabel(p.division))),
-      h('div.hub-chips', chip('OVR', ovr), chip('Energy', Math.round(p.energy)), chip('Morale', Math.round(p.morale ?? 60)), chip('Followers', fmtNum(p.followers || 0))),
+      h('div.hub-chips', chip('OVR', ovr), chip('Energy', Math.round(p.energy)), chip('Morale', Math.round(p.morale ?? 60)), chip('Followers', fmtNum(p.followers || 0)),
+        p.role ? chip('Role', p.role) : null, p.device ? chip('Input', p.device) : null,
+        chip('Ping', `${p.ping != null ? p.ping : pingFor(p.region, p.country)} ms`),
+        bindsSummary(p.device, p.deviceConfig) ? chip('Binds', bindsSummary(p.device, p.deviceConfig)) : null),
       h('div.hub-socials', { 'aria-label': 'Socials (new notifications)' }, SOCIALS.map(social)));
   }
   const chip = (l, v) => h('span.chip', h('span.chip-l', l), h('b', String(v)));

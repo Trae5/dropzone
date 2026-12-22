@@ -5,7 +5,7 @@ import { Stepper, FieldError, Progress } from '../components/controls.js';
 import { Portrait } from '../components/portrait.js';
 import { STEPS, IMAGE_RULES, newDraftData, validateStep, validateAll, normalizeNickname, ovrOf, potentialRange, potentialKey,
   startDivisionOf, baseStatFor, startingAttributes, tweakPointsLeft, canTweak, applyTweak, migrateDraft,
-  BACKGROUNDS, COUNTRIES, MODES, PLATFORMS, DEVICE_PANELS, pingFor, GOALS, validateImage } from '../engine/creation.js';
+  BACKGROUNDS, COUNTRIES, MODES, PLATFORMS, DEVICE_PANELS, pingFor, GOALS, STARTING_MONEY, startingBalance, validateImage } from '../engine/creation.js';
 import { ATTRIBUTES, ATTR_KEYS, DIFFICULTIES, CAREER_TYPES, DEV_SPEEDS, BASE_STATS_BY_DIVISION, DIVISION_BLURBS, TWEAK, CUSTOM_STATS,
   GROWTH_DIFFICULTIES, TOURNAMENT_DIFFICULTIES, ROLES, DEVICES, PLAYSTYLES, FORMATS, REGIONS } from '../engine/config.js';
 import { YEAR_RANGE, eraFor } from '../engine/eras.js';
@@ -140,6 +140,7 @@ export async function CareerWizardPage({ api }) {
           h('span.type-meta', `${t.division ? 'Division ' + t.division : 'Division of your choice'} · $${t.balance.toLocaleString('en-US')} · ${t.followers.toLocaleString('en-US')} followers`)))),
       err('careerType'),
       d.careerType === 'custom' ? wrap(ChoiceField({ label: 'Starting division', options: [5, 4, 3, 2, 1].map((n) => ({ value: n, label: `Division ${n}: ${DIVISION_BLURBS[n]}` })), value: Number(d.startDivision) || 5, onChange: (v) => { set('startDivision', Number(v)); syncAttrs(); draw(); } }), 'startDivision') : null,
+      wrap(ChoiceField({ label: 'Starting money', options: Object.entries(STARTING_MONEY).map(([value, m]) => ({ value, label: m.amount == null ? `${m.label} ($${startingBalance({ careerType: d.careerType }).toLocaleString('en-US')})` : m.label })), value: d.startingMoney || 'type', select: true, onChange: (v) => { set('startingMoney', v); draw(); } }), 'startingMoney'),
       h('p.how', `Every attribute starts at ${baseStatFor(d)} in Division ${startDivisionOf(d)} (${DIVISION_BLURBS[startDivisionOf(d)]}). You tweak them on the Development step.`),
       wrap(ChoiceField({ label: 'Growth difficulty', options: objOpts(GROWTH_DIFFICULTIES), value: d.growthDifficulty, onChange: (v) => { set('growthDifficulty', v); draw(); } }), 'growthDifficulty'),
       h('p.how', (GROWTH_DIFFICULTIES[d.growthDifficulty] || {}).blurb || ''),
@@ -168,7 +169,7 @@ export async function CareerWizardPage({ api }) {
         h('p.how', `${era.name || 'Era ' + d.startYear}: ${era.regions.length} competitive regions.`),
         wrap(ChoiceField({ label: 'Region', options: regionOpts, value: d.region, onChange: (v) => { set('region', v); draw(); } }), 'region'),
         wrap(ChoiceField({ label: 'Secondary region (optional)', options: [{ value: '', label: 'None' }, ...regionOpts.filter((o) => o.value !== d.region)], value: d.secondaryRegion, onChange: (v) => set('secondaryRegion', v) }), 'secondaryRegion'),
-        wrap(Stepper({ label: 'Ping (ms, optional)', value: d.ping, min: 1, max: 300, big: 10, allowNull: true, hint: `Typical for ${REGIONS[d.region] || 'this region'}: about ${pingFor(d.region)} ms.`, onChange: (v) => set('ping', v) }), 'ping'),
+        wrap(Stepper({ label: 'Ping (ms, optional)', value: d.ping, min: 1, max: 300, big: 10, allowNull: true, hint: `Typical for ${REGIONS[d.region] || 'this region'}: about ${pingFor(d.region, d.country)} ms${d.country ? ' from ' + (COUNTRY_NAMES[d.country] || d.country) : ''}.`, onChange: (v) => set('ping', v) }), 'ping'),
         ChoiceField({ label: 'Ping and age affect my rating', options: [{ value: 'off', label: 'Off (default)' }, { value: 'on', label: 'On' }], value: d.pingAgeBonus ? 'on' : 'off', onChange: (v) => { set('pingAgeBonus', v === 'on'); draw(); } }),
         h('p.how', d.pingAgeBonus ? 'On: low ping and being 16 to 24 give a small boost; high ping costs a little.' : 'Off: ping and age never change your match rating.'),
         wrap(ChoiceField({ label: 'Main format', options: Object.keys(FORMATS).map((k) => ({ value: k, label: k[0].toUpperCase() + k.slice(1) })), value: d.format, onChange: (v) => { set('format', v); if (v === 'solo') set('role', 'Solo'); else if (d.role === 'Solo') set('role', 'Flex'); } }), 'format'),
@@ -222,12 +223,12 @@ export async function CareerWizardPage({ api }) {
           h('div', h('strong.rv-name', d.nickname || 'No nickname'), d.displayName ? h('p.how', d.displayName) : null, Badge('simulated', 'Simulated'))),
         row('Nickname', d.nickname, 'identity'), row('Country', COUNTRY_NAMES[d.country] || '', 'identity'),
         row('Career type', type.label || '', 'type'),
-        row('Starting division', 'Division ' + startDivisionOf(d), 'type'),
+        row('Starting division', 'Division ' + startDivisionOf(d), 'type'), row('Starting money', '$' + startingBalance(d).toLocaleString('en-US'), 'type'),
         row('Difficulty', `Growth: ${(GROWTH_DIFFICULTIES[d.growthDifficulty] || {}).label || 'Normal'} · ${(TOURNAMENT_DIFFICULTIES[d.tournamentDifficulty] || {}).label || 'Normal lobbies'}`, 'type'),
         row('Ping and age bonus', d.pingAgeBonus ? 'On' : 'Off', 'competitive'),
         row('Stat mode', d.customStats ? 'Custom stats (off leaderboards and earnings)' : `Division base + ${TWEAK.points} points`, 'development'),
         row('Device', (DEVICES[d.device] || {}).label, 'device'), row('Platform', d.platform, 'device'), row('Sensitivity', d.sensitivity, 'device'),
-        row('Region', `${REGIONS[d.region] || ''} (${d.startYear})`, 'competitive'), row('Ping', d.ping != null ? d.ping + ' ms' : `about ${pingFor(d.region)} ms (typical)`, 'competitive'),
+        row('Region', `${REGIONS[d.region] || ''} (${d.startYear})`, 'competitive'), row('Ping', d.ping != null ? d.ping + ' ms' : `about ${pingFor(d.region, d.country)} ms (estimate)`, 'competitive'),
         row('Format', d.format, 'competitive'), row('Goal', GOALS[d.goal], 'competitive'),
         row('Role', `${d.role} · ${(PLAYSTYLES[d.playstyle] || {}).label || ''}`, 'playstyle'),
         row('Attributes', ATTR_KEYS.map((k) => `${(ATTRIBUTES.find((a) => a.key === k) || {}).label} ${startingAttributes(d)[k]}`).join(', '), 'development'),
