@@ -84,7 +84,7 @@ export function newDraftData(year = YEAR_RANGE[1]) {
     // Optional device panel settings (spec page 3: all advanced settings optional).
     platform: '', deviceConfig: {},
     // Optional competitive info (spec page 4).
-    secondaryRegion: '', ping: null, mode: 'build' };
+    secondaryRegion: '', ping: null, mode: 'build', startingMoney: 'type' };
 }
 export const BACKGROUNDS = { grinder: 'Ranked grinder', creative: 'Creative / box-fight player', school: 'Plays around school', comeback: 'Comeback story', none: 'Prefer not to say' };
 export const COUNTRIES = ['US', 'CA', 'MX', 'BR', 'AR', 'GB', 'FR', 'DE', 'ES', 'IT', 'NL', 'PL', 'SE', 'NO', 'DK', 'FI', 'RU', 'UA', 'TR', 'SA', 'AE', 'EG', 'JP', 'KR', 'CN', 'IN', 'PH', 'AU', 'NZ', 'Other'];
@@ -100,7 +100,35 @@ export const DEVICE_PANELS = {
   mobile: [{ key: 'fingers', label: 'Finger layout', type: 'choice', options: ['2 fingers', '3 fingers', '4 fingers'] }, { key: 'hud', label: 'HUD layout', type: 'choice', options: ['Default', 'Custom compact', 'Custom wide'] },
     { key: 'gyro', label: 'Gyroscope', type: 'choice', options: ['Off', 'ADS only', 'Always on'] }, { key: 'buildEditControls', label: 'Building and editing controls', type: 'choice', options: ['Tap', 'Hold', 'Custom'] }],
 };
-export const pingFor = (region) => ({ NAE: 24, NAC: 18, NAW: 28, EU: 22, BR: 30, ASIA: 40, ME: 45, OCE: 35 }[region] || 30);
+const REGION_PING = { NAE: 24, NAC: 18, NAW: 28, EU: 22, BR: 30, ASIA: 40, ME: 45, OCE: 35 };
+// Where each country plays from by default (game rule for the ping estimate, not a real-world fact).
+export const COUNTRY_HOME = { US: 'NAC', CA: 'NAE', MX: 'NAC', BR: 'BR', AR: 'BR', GB: 'EU', FR: 'EU', DE: 'EU', ES: 'EU', IT: 'EU', NL: 'EU', PL: 'EU', SE: 'EU', NO: 'EU', DK: 'EU', FI: 'EU',
+  RU: 'EU', UA: 'EU', TR: 'EU', SA: 'ME', AE: 'ME', EG: 'ME', JP: 'ASIA', KR: 'ASIA', CN: 'ASIA', IN: 'ASIA', PH: 'ASIA', AU: 'OCE', NZ: 'OCE' };
+const NA = ['NAE', 'NAC', 'NAW'];
+// Estimated ping: the region's typical ping, plus a penalty when you play away from your country's home servers.
+export function pingFor(region, country) {
+  const base = REGION_PING[region] || 30;
+  const home = COUNTRY_HOME[country];
+  if (!home || home === region || (region === 'NA' && NA.includes(home))) return base;
+  if (NA.includes(home) && NA.includes(region)) return base + 20;
+  return base + 75;
+}
+// Starting money (career balance). 'type' keeps the career type's own amount.
+export const STARTING_MONEY = { type: { label: 'Career type default', amount: null }, broke: { label: 'Broke ($0)', amount: 0 }, small: { label: '$500', amount: 500 },
+  medium: { label: '$2,500', amount: 2500 }, large: { label: '$10,000', amount: 10000 } };
+export function startingBalance(d) {
+  const m = STARTING_MONEY[d && d.startingMoney];
+  if (m && m.amount != null) return m.amount;
+  return (CAREER_TYPES[d && d.careerType] || CAREER_TYPES.rookie).balance;
+}
+// Short bind summary for the career HUD (only what the player entered).
+export function bindsSummary(device, cfg) {
+  const c = cfg || {};
+  const parts = device === 'pc' ? [c.buildBinds && `Build ${c.buildBinds}`, c.editBinds && `Edit ${c.editBinds}`, c.keybinds && `Keys ${c.keybinds}`]
+    : device === 'controller' ? [c.preset, c.buildEditBinds && `Binds ${c.buildEditBinds}`]
+    : [c.fingers, c.buildEditControls && `Build/edit ${c.buildEditControls}`];
+  return parts.filter(Boolean).join(' · ');
+}
 export const GOALS = { division1: 'Reach Division 1', cashcup: 'Win a Cash Cup', grandfinal: 'Play a Grand Final', lan: 'Make a LAN' };
 
 export function validateImage(img) {
@@ -133,6 +161,7 @@ export function validateStep(stepId, d, ctx = {}) {
     if (d.careerType === 'custom' && ![1, 2, 3, 4, 5].includes(Number(d.startDivision))) e.startDivision = 'Pick a starting division from 1 to 5.';
     if (d.growthDifficulty != null && !GROWTH_DIFFICULTIES[d.growthDifficulty]) e.growthDifficulty = 'Pick a growth difficulty.';
     if (d.tournamentDifficulty != null && !TOURNAMENT_DIFFICULTIES[d.tournamentDifficulty]) e.tournamentDifficulty = 'Pick a tournament difficulty.';
+    if (d.startingMoney != null && !STARTING_MONEY[d.startingMoney]) e.startingMoney = 'Pick a starting money amount.';
   } else if (stepId === 'device') {
     if (!DEVICES[d.device]) e.device = 'Pick an input device.';
     const s = Number(d.sensitivity); if (!(s >= 1 && s <= 100)) e.sensitivity = 'Sensitivity goes from 1 to 100.';
@@ -204,10 +233,10 @@ export function buildPlayer(d, { careerId, ownerId, creationId, seed }) {
     currentSkill: ovrOf(attributes),
     division, cr: 0, eventsInDivision: 0, protectedUntil: 0,
     energy: 100, fatigue: 0, form: 0, readiness: 0, morale: 60,
-    balance: t.balance, followers: t.followers, reputation: t.reputation, xp: 0,
+    balance: startingBalance(d), startingMoney: STARTING_MONEY[d.startingMoney] ? d.startingMoney : 'type', followers: t.followers, reputation: t.reputation, xp: 0,
     achievements: [], titles: [], title: null, qualifications: {},
     profile: { country: d.country || null, nationality: d.nationality || null, age: d.age === '' || d.age == null ? null : Number(d.age), birthday: d.birthday || null, background: d.background || null },
-    platform: d.platform || PLATFORMS[d.device][0], secondaryRegion: d.secondaryRegion || null, ping: d.ping === '' || d.ping == null ? pingFor(d.region) : Number(d.ping), mode: d.mode || 'build',
+    platform: d.platform || PLATFORMS[d.device][0], secondaryRegion: d.secondaryRegion || null, ping: d.ping === '' || d.ping == null ? pingFor(d.region, d.country) : Number(d.ping), mode: d.mode || 'build',
     deviceConfig: { ...(d.deviceConfig || {}) },
   };
 }
