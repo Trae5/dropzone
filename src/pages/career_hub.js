@@ -168,6 +168,7 @@ export async function CareerHubPage({ api, params = [] }) {
     const body = tab === '' && socialUi.open ? social(s, p) : { '': centre, training, calendar, club, store, career, locker, pass }[tab](s, p);
     if (tab === '') root.appendChild(overview(s, p, body));
     else root.appendChild(h('div.hub-body', { 'aria-busy': busy ? 'true' : 'false' }, body));
+    root.appendChild(h('p.dz-disclaimer', 'DropZone is an unofficial fan project. It is not affiliated with, sponsored or endorsed by Epic Games. Fortnite is a trademark of Epic Games, Inc.'));
   }
 
   // Build F: a save that was repaired on load says so (for 7 in-game days), listing what was fixed.
