@@ -5,6 +5,7 @@
 //    Not deployed; the site runs the LocalAdapter until sign-in UI ships.
 import { CONFIG } from './config.js';
 import { normalizeDataset, normalizePortraits, portraitProblems } from './schema.js';
+import { bridgeDataset } from './pros_bridge.js';
 import { store } from './storage.js';
 import { SIM_FORMATS } from './formats.js';
 import { simRatings } from '../sim/ratings.js';
@@ -60,13 +61,21 @@ export class LocalAdapter {
       }
     } catch (e) { status = /fetch|network|Failed|file/i.test(String(e)) ? 'missing' : 'error'; message = String(e.message || e); }
     let ds = doc ? normalizeDataset(doc) : { players: [], tournaments: [], events: [], errors: [], warnings: [], generatedAt: null };
+    // No players_real.json: use the researched Pro Player Database + tournament archive (src/data/pros_bridge.js).
+    if (!doc && status === 'missing') {
+      try {
+        const [pros, hist] = await Promise.all([this.getPros(), this.getHistory()]);
+        const b = bridgeDataset(pros, hist);
+        if (b.players.length || b.tournaments.length) { ds = b; status = 'ok'; }
+      } catch { /* keep the honest empty state */ }
+    }
     if (doc && ds.errors.length && !ds.players.length) { status = 'error'; message = ds.errors.slice(0, 3).join('; '); }
     const useDev = this.devFixture && this.settings().useDevFixture;
     if (useDev) {
       const dev = normalizeDataset(this.devFixture);
       ds = { ...ds, players: [...ds.players, ...dev.players] };
     }
-    ds.players = ds.players.map(withRatings);
+    ds.players = ds.players.map(withRatings).map((p) => (p.proDb && typeof p.dbOverall === 'number' && p.sim.ovr == null ? { ...p, sim: { ...p.sim, ovr: p.dbOverall } } : p));
     this._ds = { ...ds, status: ds.players.length && status === 'missing' ? 'dev' : status, message, devFixtureOn: !!useDev };
     return this._ds;
   }
