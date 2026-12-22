@@ -25,6 +25,7 @@ import { runnerSvg, runnerPreview } from '../components/avatar.js';
 import { PASS_TRACK, PASS_TIERS, PASS_XP_PER_TIER, PASS_PREMIUM_COST, passView } from '../engine/battlepass.js';
 import { storeOf } from '../engine/store.js';
 import { LOOK_SLOTS, SKIN_TONES, lockerCatalog, unlockState, currentLook } from '../engine/locker.js';
+import { GrindPanel, newGrindUi } from './career_grind.js';
 
 export const HUB_TABS = [
   { id: '', label: 'Center', icon: 'M3 11l9-7 9 7v9h-6v-6H9v6H3z' },
@@ -35,6 +36,7 @@ export const HUB_TABS = [
   { id: 'career', label: 'Career', icon: 'M4 20V10m6 10V4m6 16v-7m4 7H2' },
   { id: 'locker', label: 'Locker', icon: 'M6 3h12v18H6zm6 0v18M9 11h1m4 0h1' },
   { id: 'pass', label: 'Pass', icon: 'M4 7h16v4a2 2 0 0 0 0 4v4H4v-4a2 2 0 0 0 0-4z' },
+  { id: 'pro', label: 'Pro Life', icon: 'M12 2l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z' },
 ];
 // old sub-routes still open (they now live inside Career)
 const TAB_ALIAS = { stats: 'career', history: 'career' };
@@ -114,7 +116,8 @@ export async function CareerHubPage({ api, params = [] }) {
   let routine = { activity: 'training', sessionId: 'aim', hours: 8 };
   let pendingFocus = null, pendingPartner, jobHours = 8, monthStart = null, pickDay = null;
   // Build B UI state: real pros + Tournament History (loaded in the background), spot pick, tournament draft
-  const extras = { pros: null, prosStatus: 'loading', history: null, shop: null, shopStatus: 'loading', seasons: null };
+  const extras = { pros: null, prosStatus: 'loading', history: null, shop: null, shopStatus: 'loading', seasons: null, sitePlayers: null };
+  const grindUi = newGrindUi();
   let lockerSlot = 'outfit';
   const storeUi = newStoreUi();
   const socialUi = newSocialUi();
@@ -144,10 +147,24 @@ export async function CareerHubPage({ api, params = [] }) {
   }
   async function loadExtras() {
     try { const d = api.dataset ? await api.dataset() : null; const list = (d && Array.isArray(d.players)) ? d.players : [];
-      extras.pros = list.map((x) => ({ id: x.id, handle: x.handle, region: x.region || null, ovr: x.ovr != null ? x.ovr : null })).filter((x) => x.id && x.handle);
+      // Build W: real result years (Pro Player DB) and real earnings ride along, so rivals and opponents match the career year.
+      let db = null; try { db = api.getPros ? await api.getPros() : null; } catch { db = null; }
+      const yrs = new Map(((db && db.players) || []).map((x) => [x.id, { firstYear: x.firstYear ?? null, lastYear: x.lastYear ?? null }]));
+      extras.pros = list.map((x) => { const y = yrs.get(x.id) || {}; const o = x.ovr != null ? x.ovr : (x.sim && x.sim.ovr != null ? x.sim.ovr : (x.dbOverall ?? null));
+        const e = x.earnings && typeof x.earnings === 'object' ? x.earnings.value : x.earnings;
+        return { id: x.id, handle: x.handle, region: x.region || null, ovr: o, earnings: typeof e === 'number' ? e : null, firstYear: y.firstYear ?? null, lastYear: y.lastYear ?? null }; }).filter((x) => x.id && x.handle);
       extras.prosStatus = extras.pros.length ? 'ok' : 'missing'; } catch { extras.pros = []; extras.prosStatus = 'missing'; }
     try { const m = api.getMaps ? await api.getMaps() : null; extras.seasons = seasonList(m); } catch { extras.seasons = []; }
     try { const hi = api.getHistory ? await api.getHistory() : null; extras.history = (hi && Array.isArray(hi.tournaments)) ? hi.tournaments : []; } catch { extras.history = []; }
+    try { // Build W: other players made on this device (Site players, Boards, lobby)
+      const saves = api.listCareers ? await api.listCareers() : [];
+      const out = [];
+      for (const c of (saves || []).slice(0, 8)) {
+        let st = null; if (c.id === id && view) st = view.state; else { try { const v = await api.getCareer(c.id); st = v && v.state; } catch { st = null; } }
+        out.push({ id: c.id, nickname: c.nickname, region: c.region, ovr: c.ovr, year: st && st.year, look: st ? currentLook(st) : null, rp: (st && st.grind && st.grind.ranked && st.grind.ranked.rp) || 0, retired: !!(st && st.retired) });
+      }
+      extras.sitePlayers = out;
+    } catch { extras.sitePlayers = []; }
     if (tab === 'store') {
       try { extras.shop = api.getItemShop ? await api.getItemShop() : null; extras.shopStatus = extras.shop ? 'ok' : 'missing'; } catch { extras.shop = null; extras.shopStatus = 'missing'; }
     }
@@ -165,7 +182,7 @@ export async function CareerHubPage({ api, params = [] }) {
     root.appendChild(header(s, p));
     const fixNote = repairNotice(s); if (fixNote) root.appendChild(fixNote);
     root.appendChild(hubNav());
-    const body = tab === '' && socialUi.open ? social(s, p) : { '': centre, training, calendar, club, store, career, locker, pass }[tab](s, p);
+    const body = tab === '' && socialUi.open ? social(s, p) : { '': centre, training, calendar, club, store, career, locker, pass, pro }[tab](s, p);
     if (tab === '') root.appendChild(overview(s, p, body));
     else root.appendChild(h('div.hub-body', { 'aria-busy': busy ? 'true' : 'false' }, body));
     root.appendChild(h('p.dz-disclaimer', 'DropZone is an unofficial fan project. It is not affiliated with, sponsored or endorsed by Epic Games. Fortnite is a trademark of Epic Games, Inc.'));
@@ -221,11 +238,14 @@ export async function CareerHubPage({ api, params = [] }) {
     const look = currentLook(s);
     const xs = [-92, 92, -150];
     const mateFig = (m, i) => `<g transform="translate(${160 + xs[i] * 0.62} 168) scale(.78)" opacity=".92">${runnerSvg({ tone: (i * 2 + 2) % 6, outfit: ['o-stealth', 'o-citrus', 'o-scrim'][i], head: ['h-beanie', 'h-none', 'h-phones'][i], back: 'b-none', pose: 'p-idle' }, seasons, { accent: acc, cls: `runner lobby-fig lobby-mate m${i + 1}` })}</g>`;
-    const svg = `<svg viewBox="0 0 320 180" role="img" aria-label="Lobby${se ? ': ' + seasonLabel(se) + ' ' + se.name : ''}. Your Runner${mates.length ? ` and ${mates.length} squad mate${mates.length > 1 ? 's' : ''}` : ''}." preserveAspectRatio="xMidYMid slice">` +
-      lobbyBackdrop(theme) + mates.map(mateFig).join('') +
+    // Build W: players you created on this device stand in open lobby slots (marked as yours, never as pros).
+    const guests = (extras.sitePlayers || []).filter((x) => x.id !== id && x.look).slice(0, 3 - mates.length);
+    const guestFig = (g, j) => { const i = mates.length + j; return `<g transform="translate(${160 + xs[i] * 0.62} 168) scale(.74)" opacity=".8">${runnerSvg(g.look, seasons, { accent: acc, cls: `runner lobby-fig lobby-guest m${i + 1}` })}</g>`; };
+    const svg = `<svg viewBox="0 0 320 180" role="img" aria-label="Lobby${se ? ': ' + seasonLabel(se) + ' ' + se.name : ''}. Your Runner${mates.length ? ` and ${mates.length} squad mate${mates.length > 1 ? 's' : ''}` : ''}${guests.length ? `, with your player${guests.length > 1 ? 's' : ''} ${guests.map((g) => g.nickname).join(', ')}` : ''}." preserveAspectRatio="xMidYMid slice">` +
+      lobbyBackdrop(theme) + mates.map(mateFig).join('') + guests.map(guestFig).join('') +
       `<g transform="translate(160 166)">${runnerSvg(look, seasons, { accent: acc, cls: 'runner lobby-fig lobby-you' })}</g></svg>`;
     const ev = todayEvent(s); const next = upcomingEvents(s, 1)[0];
-    const ready = s.pending ? Button('Resume match', () => { location.hash = `#/career/${id}`; }, 'primary')
+    const ready = s.retired ? Badge('neutral', 'Career ended') : s.pending ? Button('Resume match', () => { location.hash = `#/career/${id}`; }, 'primary')
       : ev ? Button(`Play: ${ev.name}`, () => { document.querySelector('.hub-body') && document.querySelector('.hub-body').scrollIntoView({ behavior: 'smooth' }); }, 'primary')
         : Button('Ready up: next day', () => advance({ ...routine, days: 1 }), 'primary', { disabled: busy });
     const date = careerDate(s);
@@ -640,6 +660,9 @@ export async function CareerHubPage({ api, params = [] }) {
   }
   function social(s, p) {
     return SocialPanel({ s, p, view, api, id, busy, act, extras, ui: socialUi, redraw: draw });
+  }
+  function pro(s, p) {
+    return GrindPanel({ s, p, view, api, id, busy, act, extras, ui: grindUi, redraw: draw });
   }
   function store(s, p) {
     return StorePanel({ s, p, view, api, id, busy, act, extras, ui: storeUi, redraw: draw });
