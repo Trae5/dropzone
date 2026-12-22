@@ -27,6 +27,7 @@ import { validateCareerEdit, applyCareerEdit, validateBackup } from '../engine/a
 import { repairState } from '../engine/save_guard.js';
 import { validateLook } from '../engine/locker.js';
 import { buyPremium, claimTier, ensurePass } from '../engine/battlepass.js';
+import * as GR from '../engine/grind.js';
 import { seasonList, careerDate } from '../engine/seasons.js';
 import { ensureClub, offer, release, renew, setAutoRenew, renameClub, markInboxRead, clubTrainingBonus, clubAfterDay } from '../engine/club.js';
 
@@ -176,6 +177,7 @@ export function createCareerService({ repo, now = () => new Date().toISOString()
     async advance(ownerId, id, body = {}) {
       const rec = await load(ownerId, id);
       let s = rec.state;
+      if (s.retired) throw new ServiceError(409, 'BLOCKED', 'This career has ended. It stays as a read-only save.');
       // weekly focus / training partner ride on the same route: { plan: { focus?, partner? }, planOnly? }
       if (body.plan && typeof body.plan === 'object') {
         const pr = setPlan(s, body.plan);
@@ -202,6 +204,7 @@ export function createCareerService({ repo, now = () => new Date().toISOString()
     },
     async decide(ownerId, id, body = {}) {
       const rec = await load(ownerId, id);
+      if (rec.state.retired) throw new ServiceError(409, 'BLOCKED', 'This career has ended.');
       const r = playDecision(rec.state, body.option, { simRest: !!body.simRest });
       if (r.error) throw new ServiceError(409, 'BLOCKED', r.error);
       if (!r.pending && r.report) r.state = clubAfterDay(rec.state, r.state, r.report);
@@ -269,6 +272,33 @@ export function createCareerService({ repo, now = () => new Date().toISOString()
       if (r.error) throw new ServiceError(409, 'BLOCKED', r.error);
       if (r.repeat) return view(rec, { tx: r.tx || null, repeat: true });
       return view(await save(rec, r.state, body.version), { tx: r.tx || null });
+    },
+    // Build W: Pro Life (rival, 1v1 money series, watch, lessons, mentor, ranked, sponsors, creator code,
+    // investments, format rosters, end career). Rules in engine/grind.js; money only through the store ledger.
+    async grind(ownerId, id, body = {}) {
+      const rec = await load(ownerId, id); const a = String(body.action || ''); const key = String(body.key || '');
+      const st = rec.state; let r;
+      if (st.retired && a !== 'endCareer') throw new ServiceError(409, 'BLOCKED', 'This career has ended.');
+      if (a === 'rival') r = GR.pickRival(st, body.pros);
+      else if (a === 'series') r = GR.moneySeries(st, { key, pro: body.pro, stake: body.stake });
+      else if (a === 'watch') r = GR.watchPro(st, { pro: body.pro });
+      else if (a === 'lesson') r = GR.takeLesson(st, { key, lessonId: String(body.lessonId || ''), attr: String(body.attr || '') });
+      else if (a === 'mentorFind') r = GR.findMentor(st, body.pros);
+      else if (a === 'mentorSession') r = GR.mentorSession(st);
+      else if (a === 'mentorEnd') r = GR.endMentor(st);
+      else if (a === 'ranked') r = GR.playRanked(st);
+      else if (a === 'sponsorSign') r = GR.signSponsor(st, { sponsorId: String(body.sponsorId || '') });
+      else if (a === 'sponsorDrop') r = GR.dropSponsor(st, { sponsorId: String(body.sponsorId || '') });
+      else if (a === 'collect') r = GR.collectIncome(st);
+      else if (a === 'creatorCode') r = GR.createCode(st, { code: body.code });
+      else if (a === 'invest') r = GR.invest(st, { key, optionId: String(body.optionId || ''), amount: body.amount });
+      else if (a === 'withdraw') r = GR.withdraw(st, { key, optionId: String(body.optionId || '') });
+      else if (a === 'roster') r = GR.setRoster(st, { format: String(body.format || ''), proIds: body.proIds });
+      else if (a === 'endCareer') r = GR.endCareer(st, { confirm: String(body.confirm || '') });
+      else throw bad('Unknown action');
+      if (r.error) throw new ServiceError(409, 'BLOCKED', r.error);
+      if (r.repeat) return view(rec, { repeat: true });
+      return view(await save(rec, r.state, body.version), { result: r.result || r.rival || r.mentor || null, tx: r.tx || null });
     },
     // Build E: Social + DMs. All in-game; nothing is ever posted outside DropZone. body.key makes a send or a
     // report safe to resend. Invitations linked to a real squad request or a calendar event are carried out here.

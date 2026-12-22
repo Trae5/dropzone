@@ -152,6 +152,7 @@ export class LocalAdapter {
   async careerSpots(id, body) { return (await this.careerService()).spots(LOCAL_OWNER, id, body); }
   async careerTournament(id, body) { return (await this.careerService()).myTournament(LOCAL_OWNER, id, body); }
   async careerStore(id, body) { return (await this.careerService()).store(LOCAL_OWNER, id, body); }
+  async careerGrind(id, body) { return (await this.careerService()).grind(LOCAL_OWNER, id, body); }
   async careerSocial(id, body) { return (await this.careerService()).social(LOCAL_OWNER, id, body); }
   async careerClub(id, body) { return (await this.careerService()).club(LOCAL_OWNER, id, body); }
   async deleteCareer(id) { return (await this.careerService()).deleteCareer(LOCAL_OWNER, id); }
@@ -399,6 +400,7 @@ export class RemoteAdapter {
   async careerSpots(id, body) { return this.req('POST', '/career/' + encodeURIComponent(id) + '/spots', body); }
   async careerTournament(id, body) { return this.req('POST', '/career/' + encodeURIComponent(id) + '/tournament', body); }
   async careerStore(id, body) { return this.req('POST', '/career/' + encodeURIComponent(id) + '/store', body); }
+  async careerGrind(id, body) { return this.req('POST', '/career/' + encodeURIComponent(id) + '/grind', body); }
   async careerSocial(id, body) { return this.req('POST', '/career/' + encodeURIComponent(id) + '/social', body); }
   async careerClub(id, body) { return this.req('POST', '/career/' + encodeURIComponent(id) + '/club', body); }
   async getItemShop() {
