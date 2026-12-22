@@ -13,7 +13,8 @@ import { GROWTH_DIFFICULTIES, TOURNAMENT_DIFFICULTIES } from '../engine/config.j
 import { newCareerState, advanceDay, playDecision, register, unregister, refreshStatuses } from '../engine/career.js';
 import { hashSeed } from '../sim/rng.js';
 import { migrateState, setPlan, isLegacyAttrs, migrateAttrs } from '../engine/life.js';
-import { generateInvites, respondInvite, leaveSquad, ensureSquad } from '../engine/squad.js';
+import { generateInvites, respondInvite, leaveSquad, ensureSquad, SQUAD_MAX } from '../engine/squad.js';
+import { readLobby, lobbyCareerSeed, coopInfo, addFriendMate } from '../engine/coop.js';
 import { contestSpot, releaseSpot, ensureSpots } from '../engine/spots.js';
 import { createMyTournament, cancelMyTournament } from '../engine/tournaments.js';
 import { effectiveOVR } from '../engine/match.js';
@@ -113,8 +114,13 @@ export function createCareerService({ repo, now = () => new Date().toISOString()
       const invalid = validateAll(data, { takenNicknames: taken, eras: eras() });
       if (invalid) { const e = bad(Object.values(invalid.errors)[0]); e.step = invalid.step; e.errors = invalid.errors; throw e; }
       const id = careerIdFor(ownerId, creationId);
-      const player = buildPlayer(data, { careerId: id, ownerId, creationId, seed: `${id}:${creationId}` });
+      // Build S: a career made from a co-op / vs lobby shares the lobby's seed (same start for every friend).
+      const lobby = data.lobby && data.lobby.code ? readLobby(data.lobby.code) : null;
+      if (data.lobby && !lobby) throw bad('That lobby code is not valid');
+      if (lobby && Number(data.startYear) !== lobby.year) throw bad(`This lobby starts in ${lobby.year}`);
+      const player = buildPlayer(data, { careerId: id, ownerId, creationId, seed: lobby ? lobbyCareerSeed(lobby) : `${id}:${creationId}` });
       const state = newCareerState(player, { erasData: eras() });
+      if (lobby) state.coop = coopInfo(lobby);
       const t = now();
       const rec = { id, ownerId, creationId, nickname: player.nickname, nicknameNorm: normalizeNickname(player.nickname), version: 1, createdAt: t, updatedAt: t, state };
       try { await repo.insertCareer(rec); } catch (e) {
@@ -204,6 +210,7 @@ export function createCareerService({ repo, now = () => new Date().toISOString()
       if (a === 'invites') r = generateInvites(rec.state, body.pros, effectiveOVR(rec.state.player));
       else if (a === 'accept' || a === 'decline') r = respondInvite(rec.state, String(body.inviteId || ''), a === 'accept');
       else if (a === 'leave') r = leaveSquad(rec.state, String(body.proId || ''));
+      else if (a === 'friend') r = addFriendMate(rec.state, String(body.card || ''), SQUAD_MAX);
       else throw bad('Unknown squad action');
       if (r.error) throw new ServiceError(409, 'BLOCKED', r.error);
       return view(await save(rec, ensureSquad(r.state), body.version), { added: r.added || 0, empty: !!r.empty, partnerSet: !!r.partnerSet });
