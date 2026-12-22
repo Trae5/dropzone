@@ -36,7 +36,7 @@ export function eraFor(year, erasData) {
       regions: sourced.regions && sourced.regions.length ? sourced.regions : regionsBuiltin(y),
       scoringKey: sourced.scoring ? `era:${sourced.id}` : 'pro', scoring: sourced.scoring };
   }
-  return { id: `builtin-${y}`, name: `${y} (era data not loaded)`, year: y, source: 'builtin', regions: regionsBuiltin(y), scoringKey: 'pro', scoring: null };
+  return { id: `builtin-${y}`, name: `${y} season rules`, year: y, source: 'builtin', regions: regionsBuiltin(y), scoringKey: 'pro', scoring: null };
 }
 function regionsBuiltin(y) {
   const ex = new Set(BUILTIN.filter((b) => y >= b.fromYear && y <= b.toYear).flatMap((b) => b.excludeRegions));
