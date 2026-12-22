@@ -32,7 +32,7 @@ export async function CompetitivePage({ api, params = [] }) {
       h('span', h('b', String(world.players.length)), ' players'),
       h('span', h('b', String(world.teams.length)), ' teams'),
       h('span', h('b', String(world.tournaments.length)), ' official events'),
-      h('span', h('b', String(world.events.length)), ' scheduled')),
+      h('span', h('b', String(calendarFrom(world).upcoming.length)), ' upcoming')),
     Tabs(tabs, { active }),
     DataStamp(world));
 }

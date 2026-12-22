@@ -1,4 +1,5 @@
 // Career creation wizard: 7 steps, per-step validation, draft save/resume, idempotent create.
+import { seasonList, seasonLabel } from '../engine/seasons.js';
 import { h, clear, isPreview } from '../components/dom.js';
 import { Card, Badge, Button, LinkButton, TextField, ChoiceField, PageHead, ErrorState, Skeleton, toast } from '../components/ui.js';
 import { Stepper, FieldError, Progress } from '../components/controls.js';
@@ -61,9 +62,9 @@ export function pickerButton(take) {
 export async function CareerWizardPage({ api }) {
   const root = Page({ layout: 'wizard', cls: 'wizard', tag: 'section' });
   root.appendChild(Skeleton({ lines: 4 }));
-  let careers = [], draft = null, eras = null;
+  let careers = [], draft = null, eras = null, wizMaps = null;
   try {
-    [careers, draft, eras] = await Promise.all([api.listCareers(), api.getCareerDraft().catch(() => null), api.getEras().catch(() => null)]);
+    [careers, draft, eras, wizMaps] = await Promise.all([api.listCareers(), api.getCareerDraft().catch(() => null), api.getEras().catch(() => null), api.getMaps ? api.getMaps().catch(() => null) : null]);
   } catch (e) {
     clear(root); root.appendChild(ErrorState({ title: 'Could not open career creation', body: e.message, onRetry: () => { location.hash = '#/career/new?r=' + Date.now(); } }));
     return root;
@@ -177,7 +178,8 @@ export async function CareerWizardPage({ api }) {
       const regionOpts = Object.entries(REGIONS).filter(([k]) => era.regions.includes(k)).map(([value, label]) => ({ value, label }));
       return [
         lobbyNow() ? h('p.how', `Starting year ${d.startYear} is set by your lobby.`) : wrap(Stepper({ label: 'Starting year (era)', value: d.startYear, min: YEAR_RANGE[0], max: YEAR_RANGE[1], onChange: (v) => { set('startYear', v); if (!eraFor(v, eras).regions.includes(d.region)) set('region', eraFor(v, eras).regions[0]); draw(); } }), 'startYear'),
-        h('p.how', `${era.name || 'Era ' + d.startYear}: ${era.regions.length} competitive regions.`),
+        h('p.how', `${era.source === 'sourced' ? era.name : d.startYear}: ${era.regions.length} competitive regions.${(() => { const y = String(d.startYear); const ss = seasonList(wizMaps).filter((x) => x.start.slice(0, 4) <= y && (!x.end || x.end.slice(0, 4) >= y));
+          return ss.length ? ` Real seasons that year: ${ss.map((x) => `${seasonLabel(x)} (${x.name})`).join(', ')}. Your lobby follows them as your career date moves.` : ''; })()}`),
         wrap(ChoiceField({ label: 'Region', options: regionOpts, value: d.region, onChange: (v) => { set('region', v); draw(); } }), 'region'),
         wrap(ChoiceField({ label: 'Secondary region (optional)', options: [{ value: '', label: 'None' }, ...regionOpts.filter((o) => o.value !== d.region)], value: d.secondaryRegion, onChange: (v) => set('secondaryRegion', v) }), 'secondaryRegion'),
         wrap(Stepper({ label: 'Ping (ms, optional)', value: d.ping, min: 1, max: 300, big: 10, allowNull: true, hint: `Typical for ${REGIONS[d.region] || 'this region'}: about ${pingFor(d.region, d.country)} ms${d.country ? ' from ' + (COUNTRY_NAMES[d.country] || d.country) : ''}.`, onChange: (v) => set('ping', v) }), 'ping'),

@@ -20,6 +20,9 @@ import { EVENT_TYPES, eligibility, upcomingEvents, dayLabel, todayEvent, rankFor
 import { ovrOf, bindsSummary, pingFor } from '../engine/creation.js';
 import { FOCUS, PARTNERS, focusMultipliers, focusPreview, partnerBonus, jobPreview, streamPreview, JOB_HOURS, LIFE_ACTIVITIES, firstStepsView, attrTrend } from '../engine/life.js';
 import { Page } from '../components/layout.js';
+import { seasonList, seasonForState, seasonLabel, careerDate, lobbyTheme, lobbyBackdrop } from '../engine/seasons.js';
+import { runnerSvg, runnerPreview } from '../components/avatar.js';
+import { LOOK_SLOTS, SKIN_TONES, lockerCatalog, unlockState, currentLook } from '../engine/locker.js';
 
 export const HUB_TABS = [
   { id: '', label: 'Center', icon: 'M3 11l9-7 9 7v9h-6v-6H9v6H3z' },
@@ -28,6 +31,7 @@ export const HUB_TABS = [
   { id: 'club', label: 'Club', icon: 'M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z' },
   { id: 'store', label: 'Store', icon: 'M4 8h16l-1 12H5zm4 0a4 4 0 0 1 8 0' },
   { id: 'career', label: 'Career', icon: 'M4 20V10m6 10V4m6 16v-7m4 7H2' },
+  { id: 'locker', label: 'Locker', icon: 'M6 3h12v18H6zm6 0v18M9 11h1m4 0h1' },
 ];
 // old sub-routes still open (they now live inside Career)
 const TAB_ALIAS = { stats: 'career', history: 'career' };
@@ -107,7 +111,8 @@ export async function CareerHubPage({ api, params = [] }) {
   let routine = { activity: 'training', sessionId: 'aim', hours: 8 };
   let pendingFocus = null, pendingPartner, jobHours = 8, monthStart = null, pickDay = null;
   // Build B UI state: real pros + Tournament History (loaded in the background), spot pick, tournament draft
-  const extras = { pros: null, prosStatus: 'loading', history: null, shop: null, shopStatus: 'loading' };
+  const extras = { pros: null, prosStatus: 'loading', history: null, shop: null, shopStatus: 'loading', seasons: null };
+  let lockerSlot = 'outfit';
   const storeUi = newStoreUi();
   const socialUi = newSocialUi();
   const clubUi = newClubUi();
@@ -138,6 +143,7 @@ export async function CareerHubPage({ api, params = [] }) {
     try { const d = api.dataset ? await api.dataset() : null; const list = (d && Array.isArray(d.players)) ? d.players : [];
       extras.pros = list.map((x) => ({ id: x.id, handle: x.handle, region: x.region || null, ovr: x.ovr != null ? x.ovr : null })).filter((x) => x.id && x.handle);
       extras.prosStatus = extras.pros.length ? 'ok' : 'missing'; } catch { extras.pros = []; extras.prosStatus = 'missing'; }
+    try { const m = api.getMaps ? await api.getMaps() : null; extras.seasons = seasonList(m); } catch { extras.seasons = []; }
     try { const hi = api.getHistory ? await api.getHistory() : null; extras.history = (hi && Array.isArray(hi.tournaments)) ? hi.tournaments : []; } catch { extras.history = []; }
     if (tab === 'store') {
       try { extras.shop = api.getItemShop ? await api.getItemShop() : null; extras.shopStatus = extras.shop ? 'ok' : 'missing'; } catch { extras.shop = null; extras.shopStatus = 'missing'; }
@@ -156,7 +162,7 @@ export async function CareerHubPage({ api, params = [] }) {
     root.appendChild(header(s, p));
     const fixNote = repairNotice(s); if (fixNote) root.appendChild(fixNote);
     root.appendChild(hubNav());
-    const body = tab === '' && socialUi.open ? social(s, p) : { '': centre, training, calendar, club, store, career }[tab](s, p);
+    const body = tab === '' && socialUi.open ? social(s, p) : { '': centre, training, calendar, club, store, career, locker }[tab](s, p);
     if (tab === '') root.appendChild(overview(s, p, body));
     else root.appendChild(h('div.hub-body', { 'aria-busy': busy ? 'true' : 'false' }, body));
   }
@@ -204,11 +210,58 @@ export async function CareerHubPage({ api, params = [] }) {
 
   function lobby(s, p) {
     const mates = ((s.squad && s.squad.members) || []).slice(0, 3);
-    const month = Math.floor(Math.max(0, (s.day || 1) - 1) / MONTH_DAYS);
-    return h('section.hub-sec.lobby', { 'aria-label': 'Lobby' },
-      h('div.lobby-stage', { svg: lobbySvg(month, mates.length) }),
+    const seasons = extras.seasons || [];
+    const se = extras.seasons ? seasonForState(seasons, s) : null;
+    const theme = lobbyTheme(se, s.year);
+    const acc = theme.palette[2];
+    const look = currentLook(s);
+    const xs = [-92, 92, -150];
+    const mateFig = (m, i) => `<g transform="translate(${160 + xs[i] * 0.62} 168) scale(.78)" opacity=".92">${runnerSvg({ tone: (i * 2 + 2) % 6, outfit: ['o-stealth', 'o-citrus', 'o-scrim'][i], head: ['h-beanie', 'h-none', 'h-phones'][i], back: 'b-none', pose: 'p-idle' }, seasons, { accent: acc, cls: `runner lobby-fig lobby-mate m${i + 1}` })}</g>`;
+    const svg = `<svg viewBox="0 0 320 180" role="img" aria-label="Lobby${se ? ': ' + seasonLabel(se) + ' ' + se.name : ''}. Your Runner${mates.length ? ` and ${mates.length} squad mate${mates.length > 1 ? 's' : ''}` : ''}." preserveAspectRatio="xMidYMid slice">` +
+      lobbyBackdrop(theme) + mates.map(mateFig).join('') +
+      `<g transform="translate(160 166)">${runnerSvg(look, seasons, { accent: acc, cls: 'runner lobby-fig lobby-you' })}</g></svg>`;
+    const ev = todayEvent(s); const next = upcomingEvents(s, 1)[0];
+    const ready = s.pending ? Button('Resume match', () => { location.hash = `#/career/${id}`; }, 'primary')
+      : ev ? Button(`Play: ${ev.name}`, () => { document.querySelector('.hub-body') && document.querySelector('.hub-body').scrollIntoView({ behavior: 'smooth' }); }, 'primary')
+        : Button('Ready up: next day', () => advance({ ...routine, days: 1 }), 'primary', { disabled: busy });
+    const date = careerDate(s);
+    return h('section.hub-sec.lobby.lobby-v', { 'aria-label': 'Lobby', style: { '--lb-acc': acc } },
+      h('div.lobby-stage', { svg }),
+      h('div.lobby-banner', h('span.lobby-season', se ? seasonLabel(se) : `${s.year}`), h('b.lobby-sname', se ? se.name : (extras.seasons ? 'Season not in the map database' : 'Loading season…')),
+        h('span.lobby-date', `In-game date ${date}${se ? ` · real season ran ${se.start}${se.end ? ' to ' + se.end : ''}` : ''}`)),
       h('div.lobby-cap', Portrait({ handle: p.nickname, portrait: p.portrait || null, size: 'md' }),
-        h('div.lobby-who', h('b', p.displayName || p.nickname), h('span.how', `${dayLabel(s)} (${s.year}) · ${mates.length ? 'Squad: ' + mates.map((m) => m.handle).join(', ') : 'Solo, squad slots open'}`))));
+        h('div.lobby-who', h('b', p.displayName || p.nickname), h('span.how', `Level ${levelFor(p.xp || 0)} · ${dayLabel(s)} (${s.year}) · ${mates.length ? 'Squad: ' + mates.map((m) => m.handle).join(', ') : 'Solo, squad slots open'}`),
+          h('span.how', next ? `Next: ${next.name} · ${dayLabel(s, next.day)}${next.registered ? ' · registered' : ''}` : 'No events left this season.')),
+        h('div.lobby-actions', ready, LinkButton('Locker', `#/career/${id}/locker`, 'ghost'), LinkButton('Shop', `#/career/${id}/store`, 'ghost'), LinkButton('Calendar', `#/career/${id}/calendar`, 'ghost'))));
+  }
+
+  // ---------- Locker (Build V): DropZone's own Runner avatar ----------
+  function locker(s, p) {
+    const seasons = extras.seasons || [];
+    const look = currentLook(s); const date = careerDate(s);
+    const se = extras.seasons ? seasonForState(seasons, s) : null; const acc = lobbyTheme(se, s.year).palette[2];
+    const items = lockerCatalog(seasons).filter((x) => x.slot === lockerSlot);
+    const save = (patch) => act(async () => { const r = await api.updateCareerProfile(id, { look: patch, version: view.version }); toast('Look saved.'); return r; });
+    const tile = (it) => { const u = unlockState(s, it, date); const on = look[it.slot] === it.id;
+      if (u.future) return null; // season drops from seasons after the career date stay hidden
+      const prev = { ...look, [it.slot]: it.id };
+      return h('li.lk-tile', { class: [on ? 'on' : '', u.ok ? '' : 'locked'].filter(Boolean).join(' ') },
+        h('button.lk-btn', { type: 'button', 'aria-pressed': on ? 'true' : 'false', disabled: !u.ok || busy || on, title: u.ok ? it.name : u.reason, on: { click: () => save({ [it.slot]: it.id }) } },
+          h('span.lk-art', { svg: runnerPreview(prev, seasons, { accent: acc, label: it.name }) }),
+          h('b.lk-name', it.name), h('span.how', on ? 'Equipped' : u.ok ? (it.unlock && it.unlock.type === 'season' ? it.unlock.label : 'Unlocked') : u.reason))); };
+    const drops = seasons.filter((x) => x.start <= date).length;
+    return h('div.stack',
+      Card({ title: 'Locker', kicker: 'Your Runner is DropZone\'s own original avatar. Season Drop Suits only appear once your career date reaches that real season.' },
+        h('div.lk-top', h('div.lk-stage', { svg: `<svg viewBox="-60 -140 120 150" role="img" aria-label="Your Runner">${runnerSvg(look, seasons, { accent: acc })}</svg>` }),
+          h('div.stack',
+            h('div.field', h('span.field-l', 'Skin tone'), h('div.chip-row', { role: 'group', 'aria-label': 'Skin tone' }, SKIN_TONES.map((c, i) =>
+              h('button.swatch', { type: 'button', style: { background: c }, 'aria-label': `Tone ${i + 1}`, 'aria-pressed': look.tone === i ? 'true' : 'false', disabled: busy, on: { click: () => save({ tone: i }) } })))),
+            h('div.field', h('span.field-l', 'Outfit colour'), h('div.chip-row', { role: 'group', 'aria-label': 'Outfit colour' },
+              [null, '#168BFF', '#E63946', '#00B894', '#F7C948', '#6C5CE7', '#FF7AB6', '#2A2F3A'].map((c) => h('button.swatch', { type: 'button', style: { background: c || 'linear-gradient(135deg,#fff 0 45%,#999 55%)' }, 'aria-label': c ? `Colour ${c}` : 'Outfit default colour', 'aria-pressed': (look.tint || null) === c ? 'true' : 'false', disabled: busy, on: { click: () => save({ tint: c }) } })))),
+            h('p.how', `In-game date ${date}${se ? ` · ${seasonLabel(se)}: ${se.name}` : ''} · ${drops} season drop${drops === 1 ? '' : 's'} out so far`))),
+        h('div.chip-row', { role: 'tablist', 'aria-label': 'Locker slots' }, LOOK_SLOTS.map((sl) => h('button.chip-btn', { type: 'button', role: 'tab', 'aria-selected': lockerSlot === sl.id ? 'true' : 'false', on: { click: () => { lockerSlot = sl.id; draw(); } } }, sl.label))),
+        extras.seasons == null && lockerSlot === 'outfit' ? h('p.how', 'Loading season drops…') : null,
+        h('ul.lk-grid', items.map(tile).filter(Boolean))));
   }
 
   function seasonTotals(s, p) {
