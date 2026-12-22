@@ -7,6 +7,7 @@ import { PrivacyPage } from './pages/privacy.js';
 import { DraftPage } from './pages/draft.js';
 import { SquadDraftPage } from './pages/squad_draft.js';
 import { MiniGamesPage } from './pages/minigames.js';
+import { CoopPage } from './pages/coop.js';
 import { ManagerPage } from './pages/manager.js';
 import { TournamentsPage, TournamentPage } from './pages/tournaments.js';
 import { PlayersPage, PlayerPage } from './pages/players.js';
@@ -44,6 +45,7 @@ export const ROUTES = [
   { re: /^\/career\/([A-Za-z0-9_-]+)(?:\/(training|calendar|club|store|career|stats|history))?\/?$/, page: CareerHubPage, title: 'Career Hub', nav: '#/career' },
   { re: /^\/draft\/?$/, page: DraftPage, title: 'Draft Mode', nav: '#/play' },
   { re: /^\/squad-draft\/?$/, page: SquadDraftPage, title: 'Squad Draft', nav: '#/play' },
+  { re: /^\/coop\/?$/, page: CoopPage, title: 'Co-op & Vs', nav: '#/play' },
   { re: /^\/minigames(?:\/([a-z]+))?\/?$/, page: MiniGamesPage, title: 'Mini Games', nav: '#/play' },
   { re: /^\/manager\/?$/, page: ManagerPage, title: 'Manager Mode', nav: '#/play' },
   { re: /^\/tournaments\/?$/, page: TournamentsPage, title: 'Tournaments', nav: '#/play' },
