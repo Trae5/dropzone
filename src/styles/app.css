@@ -1229,3 +1229,30 @@ img, svg, video { max-width: 100%; }
 .sq-past li { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 13px; }
 .sq-why { margin: 6px 0; padding-left: 18px; }
 .sq-good { color: #3ad07a; } .sq-bad { color: #ff6b6b; }
+
+/* Build R: Mini Games */
+.mg-stage { display: grid; gap: 12px; min-width: 0; }
+.mg-card .card-body { display: grid; gap: 10px; }
+.mg-rec { display: block; margin-top: 4px; font-size: .85em; color: var(--blue2); }
+.mg-off { opacity: .6; }
+.mg-vs { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 10px; }
+.mg-vs-t { font-weight: 800; color: var(--blue2); text-transform: uppercase; }
+.mg-pro { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; min-width: 0; overflow-wrap: anywhere; padding: 10px; border-radius: 10px; background: var(--bg3); }
+.mg-name { font-size: 1.1em; }
+.mg-money { font-size: 1.25em; font-weight: 800; }
+.mg-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.mg-q { display: grid; gap: 4px; min-width: 0; }
+.mg-q-t { margin: 0; font-size: 1.2em; overflow-wrap: anywhere; }
+.mg-q-pro { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.mg-opts { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+.mg-opt { padding: 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg3); color: inherit; font: inherit; cursor: pointer; text-align: left; min-width: 0; overflow-wrap: anywhere; }
+.mg-opt:hover:not([disabled]), .mg-opt:focus-visible { border-color: var(--blue); }
+.mg-opt[disabled] { cursor: default; }
+.mg-opt.ok { border-color: #2fbf71; background: rgba(47, 191, 113, .18); }
+.mg-opt.bad { border-color: #e5484d; background: rgba(229, 72, 77, .18); }
+.mg-verdict { font-weight: 700; margin: 0; }
+.mg-verdict.ok { color: #2fbf71; }
+.mg-verdict.bad { color: #e5484d; }
+.mg-streak { font-weight: 700; margin: 0; }
+.mg-big { font-size: 1.6em; font-weight: 800; margin: 0; }
+@media (max-width: 480px) { .mg-vs { grid-template-columns: minmax(0, 1fr); } .mg-vs-t { text-align: center; } }
