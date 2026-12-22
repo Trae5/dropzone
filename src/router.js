@@ -5,6 +5,7 @@ import { CareerWizardPage } from './pages/career_wizard.js';
 import { CareerHubPage } from './pages/career_hub.js';
 import { PrivacyPage } from './pages/privacy.js';
 import { DraftPage } from './pages/draft.js';
+import { SquadDraftPage } from './pages/squad_draft.js';
 import { ManagerPage } from './pages/manager.js';
 import { TournamentsPage, TournamentPage } from './pages/tournaments.js';
 import { PlayersPage, PlayerPage } from './pages/players.js';
@@ -41,6 +42,7 @@ export const ROUTES = [
   { re: /^\/career\/new\/?$/, page: CareerWizardPage, title: 'New career', nav: '#/career' },
   { re: /^\/career\/([A-Za-z0-9_-]+)(?:\/(training|calendar|club|store|career|stats|history))?\/?$/, page: CareerHubPage, title: 'Career Hub', nav: '#/career' },
   { re: /^\/draft\/?$/, page: DraftPage, title: 'Draft Mode', nav: '#/play' },
+  { re: /^\/squad-draft\/?$/, page: SquadDraftPage, title: 'Squad Draft', nav: '#/play' },
   { re: /^\/manager\/?$/, page: ManagerPage, title: 'Manager Mode', nav: '#/play' },
   { re: /^\/tournaments\/?$/, page: TournamentsPage, title: 'Tournaments', nav: '#/play' },
   { re: /^\/tournaments\/(.+)$/, page: TournamentPage, title: 'Tournament', nav: '#/play' },
