@@ -24,7 +24,8 @@ export function SectionNav(section, active) {
 }
 
 export function Page({ layout = 'list', section = null, active = null, cls = '', tag = 'div' } = {}, ...kids) {
-  return h(`${tag}.page.pg`, { class: `pg-${layout} ${cls}`.trim(), 'data-layout': layout }, section ? SectionNav(section, active) : null, ...kids);
+  return h(`${tag}.page.pg`, { class: `pg-${layout} ${cls}`.trim(), 'data-layout': layout }, section ? SectionNav(section, active) : null, ...kids,
+    h('p.dz-disclaimer', 'DropZone is an unofficial fan project. It is not affiliated with, sponsored or endorsed by Epic Games. Fortnite is a trademark of Epic Games, Inc.'));
 }
 
 // Main column + side column (side drops below on phones).
