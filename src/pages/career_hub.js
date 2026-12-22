@@ -22,6 +22,8 @@ import { FOCUS, PARTNERS, focusMultipliers, focusPreview, partnerBonus, jobPrevi
 import { Page } from '../components/layout.js';
 import { seasonList, seasonForState, seasonLabel, careerDate, lobbyTheme, lobbyBackdrop } from '../engine/seasons.js';
 import { runnerSvg, runnerPreview } from '../components/avatar.js';
+import { PASS_TRACK, PASS_TIERS, PASS_XP_PER_TIER, PASS_PREMIUM_COST, passView } from '../engine/battlepass.js';
+import { storeOf } from '../engine/store.js';
 import { LOOK_SLOTS, SKIN_TONES, lockerCatalog, unlockState, currentLook } from '../engine/locker.js';
 
 export const HUB_TABS = [
@@ -32,6 +34,7 @@ export const HUB_TABS = [
   { id: 'store', label: 'Store', icon: 'M4 8h16l-1 12H5zm4 0a4 4 0 0 1 8 0' },
   { id: 'career', label: 'Career', icon: 'M4 20V10m6 10V4m6 16v-7m4 7H2' },
   { id: 'locker', label: 'Locker', icon: 'M6 3h12v18H6zm6 0v18M9 11h1m4 0h1' },
+  { id: 'pass', label: 'Pass', icon: 'M4 7h16v4a2 2 0 0 0 0 4v4H4v-4a2 2 0 0 0 0-4z' },
 ];
 // old sub-routes still open (they now live inside Career)
 const TAB_ALIAS = { stats: 'career', history: 'career' };
@@ -162,7 +165,7 @@ export async function CareerHubPage({ api, params = [] }) {
     root.appendChild(header(s, p));
     const fixNote = repairNotice(s); if (fixNote) root.appendChild(fixNote);
     root.appendChild(hubNav());
-    const body = tab === '' && socialUi.open ? social(s, p) : { '': centre, training, calendar, club, store, career, locker }[tab](s, p);
+    const body = tab === '' && socialUi.open ? social(s, p) : { '': centre, training, calendar, club, store, career, locker, pass }[tab](s, p);
     if (tab === '') root.appendChild(overview(s, p, body));
     else root.appendChild(h('div.hub-body', { 'aria-busy': busy ? 'true' : 'false' }, body));
   }
@@ -232,7 +235,26 @@ export async function CareerHubPage({ api, params = [] }) {
       h('div.lobby-cap', Portrait({ handle: p.nickname, portrait: p.portrait || null, size: 'md' }),
         h('div.lobby-who', h('b', p.displayName || p.nickname), h('span.how', `Level ${levelFor(p.xp || 0)} · ${dayLabel(s)} (${s.year}) · ${mates.length ? 'Squad: ' + mates.map((m) => m.handle).join(', ') : 'Solo, squad slots open'}`),
           h('span.how', next ? `Next: ${next.name} · ${dayLabel(s, next.day)}${next.registered ? ' · registered' : ''}` : 'No events left this season.')),
-        h('div.lobby-actions', ready, LinkButton('Locker', `#/career/${id}/locker`, 'ghost'), LinkButton('Shop', `#/career/${id}/store`, 'ghost'), LinkButton('Calendar', `#/career/${id}/calendar`, 'ghost'))));
+        h('div.lobby-actions', ready, LinkButton('Locker', `#/career/${id}/locker`, 'ghost'), LinkButton('Shop', `#/career/${id}/store`, 'ghost'), LinkButton('Pass', `#/career/${id}/pass`, 'ghost'))));
+  }
+
+  // ---------- Season Pass (Build V2): DropZone's own progression track ----------
+  function pass(s, p) {
+    const v = passView(s); const vb = storeOf(s).wallet.vbucks || 0;
+    const call = (body, msg) => act(async () => { const r = await api.careerStore(id, { ...body, version: view.version }); toast(r && r.repeat ? 'Already done.' : msg); return r; });
+    const cell = (t, tr) => { const rw = PASS_TRACK[t - 1][tr]; const cid = `${tr}:${t}`; const got = v.claimed.includes(cid);
+      const ready = t <= v.tier && (tr === 'free' || v.premium);
+      const label = rw.kind === 'look' ? `Locker: ${({ 'pass-o-volt': 'Volt Runner outfit', 'pass-o-apex': 'Apex Shell outfit', 'pass-h-antenna': 'Signal Antenna', 'pass-b-jet': 'Mini Jets', 'pass-p-spin': 'Spin Ready pose' })[rw.itemId] || 'item'}` : rw.label;
+      return h('div.bp-cell', { class: [tr, got ? 'got' : '', ready && !got ? 'ready' : ''].filter(Boolean).join(' ') }, h('span.bp-rw', label),
+        got ? h('span.how', 'Claimed') : ready ? Button('Claim', () => call({ action: 'passClaim', tier: t, track: tr, key: `pass-s${s.season}-${tr}-${t}` }, 'Claimed.'), 'secondary', { disabled: busy })
+          : h('span.how', tr === 'premium' && !v.premium ? 'Premium' : `Tier ${t}`)); };
+    return h('div.stack',
+      Card({ title: `Season ${s.season} Pass`, kicker: `Tier ${v.tier} of ${PASS_TIERS} · ${v.xp} pass XP${v.tier < PASS_TIERS ? ` · ${v.toNext} XP to the next tier` : ' · maxed'}` },
+        h('div.bp-bar', { role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': String(PASS_TIERS), 'aria-valuenow': String(v.tier) }, h('span', { style: { width: `${(v.tier / PASS_TIERS) * 100}%` } })),
+        h('p.how', `Pass XP is the career XP you earn this season (events, training, first steps). ${PASS_XP_PER_TIER} XP per tier. A new pass starts each season.`),
+        v.premium ? Badge('neutral', 'Premium on') : h('div.btn-row', Button(`Premium for ${PASS_PREMIUM_COST} V-Bucks`, () => call({ action: 'passPremium', key: `pass-s${s.season}-premium` }, 'Premium on.'), 'primary', { disabled: busy || vb < PASS_PREMIUM_COST }),
+          h('span.how', `You have ${vb} V-Bucks (simulated).`))),
+      h('ol.bp-track', PASS_TRACK.map((x) => h('li.bp-tier', { class: x.tier <= v.tier ? 'reached' : null }, h('b.bp-n', String(x.tier)), cell(x.tier, 'free'), cell(x.tier, 'premium')))));
   }
 
   // ---------- Locker (Build V): DropZone's own Runner avatar ----------
